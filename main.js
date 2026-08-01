@@ -1,7 +1,8 @@
 /* ============================================================
    SITE MANGO — main.js
-   Vanilla JS: smooth scroll, cursor, orbital gallery,
-   magnetic/tilt physics, reveals, Google Sheets form.
+   Vanilla JS: native scroll + scroll-linked effects, cursor,
+   orbital gallery, magnetic/tilt physics, reveals,
+   Google Sheets form.
    ============================================================ */
 (() => {
   'use strict';
@@ -17,42 +18,22 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
+  const onScroll = () => window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
 
   /* ============================================================
-     SMOOTH SCROLLER  (lerp transform of a fixed layer)
+     SCROLL STATE  (native — reliable everywhere)
+     Smooth-feeling motion is achieved with scroll-linked
+     effects and CSS `scroll-behavior`, not a fragile fixed layer.
      ============================================================ */
-  const scrollEl = $('#scroll');
-  let spacer = $('.spacer');
-  let contentH = 0;
-  let targetY = 0;
-  let currentY = 0;
-  let native = reduced || isTouch;
+  let scrollY = onScroll();
+  let lastScrollY = scrollY;
+  let scrollDelta = 0;
 
-  function measure() {
-    contentH = scrollEl.scrollHeight;
-    if (!spacer) { spacer = document.createElement('div'); spacer.className = 'spacer'; document.body.insertBefore(spacer, scrollEl); }
-    // In smooth mode the fixed layer needs a real-height spacer to drive the
-    // scrollbar; in native mode the content already flows in the document.
-    spacer.style.height = (native ? 0 : contentH) + 'px';
-  }
-
-  function setupScrollMode() {
-    if (native) {
-      scrollEl.style.position = 'static';
-      scrollEl.style.transform = 'none';
-    }
-  }
-
-  function goTo(selector, offset = 74) {
-    const el = $(selector);
-    if (!el) return;
-    if (native) {
-      window.scrollTo({ top: el.offsetTop - offset, behavior: 'smooth' });
-      return;
-    }
-    window.scrollTo({ top: Math.max(0, el.offsetTop - offset), behavior: 'auto' });
-    targetY = window.scrollY;
-  }
+  window.addEventListener('scroll', () => {
+    scrollY = onScroll();
+    scrollDelta = scrollY - lastScrollY;
+    lastScrollY = scrollY;
+  }, { passive: true });
 
   /* ============================================================
      CURSOR  — dot + ring + morphing label
@@ -70,9 +51,7 @@
 
   if (finePointer && !reduced) {
     document.body.classList.add('cursor-on');
-    document.addEventListener('mousemove', (e) => {
-      mx = e.clientX; my = e.clientY;
-    }, { passive: true });
+    document.addEventListener('mousemove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
 
     // contextual labels
     document.addEventListener('mouseover', (e) => {
@@ -92,25 +71,30 @@
       if (!CONTEXT.label) { labelWord = (labelWord + 1) % WORDLIST.length; cursorLabel.textContent = WORDLIST[labelWord]; }
     }, 2600);
 
-    function cursorLoop() {
+    (function cursorLoop() {
       if (CONTEXT.label) cursorLabel.textContent = CONTEXT.label;
       cursorDot.style.transform = `translate3d(${mx}px,${my}px,0)`;
       rx = lerp(rx, mx, 0.2); ry = lerp(ry, my, 0.2);
       cursorRing.style.transform = `translate3d(${rx}px,${ry}px,0)`;
       requestAnimationFrame(cursorLoop);
-    }
-    requestAnimationFrame(cursorLoop);
+    })();
   }
 
   /* ============================================================
-     PROGRESS + NAV SHRINK  (driven by scroll state)
+     PROGRESS + NAV SHRINK + HERO PARALLAX
      ============================================================ */
   const progressBar = $('#progress span');
   const nav = $('#nav');
+  const heroTitle = $('#top .hero-title');
+  const docH = () => document.documentElement.scrollHeight;
+
   function updateChrome() {
-    const p = contentH ? clamp(currentY / (contentH - window.innerHeight), 0, 1) : 0;
+    const vh = window.innerHeight;
+    const p = (docH() - vh) > 0 ? clamp(scrollY / (docH() - vh), 0, 1) : 0;
     progressBar.style.width = (p * 100) + '%';
-    nav.classList.toggle('scrolled', currentY > 30);
+    nav.classList.toggle('scrolled', scrollY > 30);
+    // gentle hero parallax
+    if (heroTitle && !reduced) heroTitle.style.transform = `translateY(${scrollY * 0.16}px)`;
   }
 
   /* ============================================================
@@ -136,19 +120,36 @@
   tickClock(); setInterval(tickClock, 1000);
 
   /* ============================================================
-     REVEALS
+     REVEALS  — IntersectionObserver + scroll fallback
      ============================================================ */
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((en) => {
-      if (en.isIntersecting) {
-        en.target.classList.add('in');
-        const i = Array.prototype.indexOf.call(en.target.parentNode.children, en.target);
-        en.target.style.transitionDelay = (clamp(i, 0, 6) * 90) + 'ms';
-        revealObserver.unobserve(en.target);
-      }
+  const revealEls = $$('[data-reveal]');
+  const revealObserver = ('IntersectionObserver' in window)
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            const i = Array.prototype.indexOf.call(en.target.parentNode.children, en.target);
+            en.target.style.transitionDelay = (clamp(i, 0, 6) * 90) + 'ms';
+            en.target.classList.add('in');
+            revealObserver.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' })
+    : null;
+
+  if (revealObserver) revealEls.forEach((el) => revealObserver.observe(el));
+
+  // Fallback: if IO is unavailable or an element slipped through, reveal
+  // anything that is already at/above the fold on scroll (belt & suspenders).
+  function revealFallback() {
+    const vh = window.innerHeight;
+    revealEls.forEach((el) => {
+      if (el.classList.contains('in')) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < vh * 0.9) el.classList.add('in');
     });
-  }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
-  $$('[data-reveal]').forEach((el) => revealObserver.observe(el));
+  }
+  window.addEventListener('scroll', revealFallback, { passive: true });
+  window.addEventListener('load', revealFallback);
 
   /* ============================================================
      MAGNETIC ELEMENTS
@@ -182,7 +183,7 @@
   });
 
   /* ============================================================
-     NAVIGATION / MOBILE MENU
+     NAVIGATION / MOBILE MENU / ANCHOR SCROLL
      ============================================================ */
   const burger = $('#navBurger');
   const menu = $('#menu');
@@ -191,16 +192,28 @@
     burger.classList.toggle('open', open);
     burger.setAttribute('aria-expanded', open);
   });
-  $$('#menu a').forEach((a, i) => { a.style.setProperty('--i', i); a.addEventListener('click', () => {
-    menu.classList.remove('open'); burger.classList.remove('open');
-  }); });
+  $$('#menu a').forEach((a, i) => {
+    a.style.setProperty('--i', i);
+    a.addEventListener('click', () => { menu.classList.remove('open'); burger.classList.remove('open'); });
+  });
+
+  function scrollToY(y, behavior = 'smooth') {
+    try { window.scrollTo({ top: Math.max(0, y), behavior: reduced ? 'auto' : behavior }); }
+    catch (e) { window.scrollTo(0, Math.max(0, y)); }
+  }
+  function goTo(selector, offset = 70) {
+    const el = $(selector);
+    if (!el) return;
+    const y = onScroll() + el.getBoundingClientRect().top - offset;
+    scrollToY(y);
+  }
 
   $$('a[href^="#"]').forEach((a) => {
     a.addEventListener('click', (e) => {
+      const href = a.getAttribute('href');
       e.preventDefault();
-      const sel = a.getAttribute('href');
-      if (sel === '#top') { window.scrollTo({ top: 0, behavior: native ? 'smooth' : 'auto' }); targetY = 0; return; }
-      goTo(sel);
+      if (href === '#top') { scrollToY(0); return; }
+      goTo(href);
     });
   });
 
@@ -231,12 +244,9 @@
   const hint = $('#orbitHint');
   const N = PROJECTS.length;
   const STEP = 360 / N;
-  const R2D = 180 / Math.PI;
 
   const orbit = {
-    angle: 0,          // degrees
-    vel: 0,            // interaction velocity (deg/sec)
-    auto: 3.4,         // constant slow drift (deg/sec)
+    angle: 0, vel: 0, auto: 3.4,
     drag: false, lastX: 0, lastT: 0, moved: 0,
     focusTarget: null, focusedIndex: -1,
     R: 0, mx: 0, my: 0
@@ -245,7 +255,6 @@
   const items = PROJECTS.map((p, i) => {
     const el = document.createElement('div');
     el.className = 'orbit-item';
-    el.style.transformOrigin = 'center';
     el.innerHTML = `
       <div class="orbit-card">
         <div class="browser ${p.mk}">
@@ -267,8 +276,8 @@
       </div>`;
     const card = $('.orbit-card', el);
     const browser = $('.browser', el);
-    el.addEventListener('mouseenter', () => { if (finePointer) { hint.textContent = 'CLICK TO FOCUS'; } });
-    el.addEventListener('mouseleave', () => { if (finePointer) { hint.textContent = 'DRAG TO STEER · SCROLL TO SPEED'; } });
+    el.addEventListener('mouseenter', () => { if (finePointer) hint.textContent = 'CLICK TO FOCUS'; });
+    el.addEventListener('mouseleave', () => { if (finePointer) hint.textContent = 'DRAG TO STEER · SCROLL TO SPEED'; });
     track.appendChild(el);
     return { p, el, card, browser, i, base: i * STEP };
   });
@@ -277,15 +286,13 @@
     const vw = window.innerWidth, vh = window.innerHeight;
     const w = Math.min(vw * 0.62, vh * 0.55, 700);
     orbit.R = Math.max(230, w);
-    stage.style.setProperty('--R', orbit.R + 'px');
   }
   resizeOrbit();
 
   /* pointer interaction */
   stage.addEventListener('pointerdown', (e) => {
-    if (isTouch) return;
     orbit.drag = true; orbit.lastX = e.clientX; orbit.lastT = performance.now(); orbit.moved = 0;
-    stage.setPointerCapture(e.pointerId);
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
   });
   stage.addEventListener('pointermove', (e) => {
     if (!orbit.drag) return;
@@ -300,7 +307,6 @@
   stage.addEventListener('pointerup', (e) => {
     orbit.drag = false;
     if (orbit.moved < 8) {
-      // click → focus nearest
       const st = stage.getBoundingClientRect();
       const px = e.clientX - st.left - st.width / 2;
       const py = e.clientY - st.top - st.height / 2;
@@ -324,10 +330,9 @@
     openDetail(i);
   }
 
-  /* wheel speeds the orbit */
-  window.addEventListener('wheel', (e) => {
-    if (orbit.drag) return;
-    orbit.vel = clamp(orbit.vel + e.deltaY * 0.02, -30, 30);
+  // Scrolling feeds momentum into the orbit (as well as drag + auto drift).
+  window.addEventListener('scroll', () => {
+    orbit.vel = clamp(orbit.vel + clamp(scrollDelta, -6, 6) * 3, -30, 30);
   }, { passive: true });
 
   /* hover bend */
@@ -346,13 +351,9 @@
       const d = Math.hypot(sx - orbit.mx, sy - orbit.my);
       if (d < thresh) {
         const k = (1 - d / thresh);
-        const bend = k * 10;
         it.el.classList.add('bent');
-        it.el.style.setProperty('--bendX', (-(sy - orbit.my) * k * 0.03) + 'deg');
-        it.el.style.setProperty('--bendY', ((sx - orbit.mx) * k * 0.03) + 'deg');
         it.browser.style.transition = 'transform .3s cubic-bezier(.34,1.56,.64,1)';
-        void it.browser.offsetWidth;
-        it.browser.style.transform = `rotateY(var(--bendY,0)) rotateX(var(--bendX,0)) scale(1.02)`;
+        it.browser.style.transform = `rotateY(${(sx - orbit.mx) * k * 0.03}deg) rotateX(${-(sy - orbit.my) * k * 0.03}deg) scale(1.02)`;
       } else {
         if (it.el.classList.contains('bent')) {
           it.el.classList.remove('bent');
@@ -364,12 +365,11 @@
   }
 
   function orbitLoop(dt) {
-    // focus spring
     if (orbit.focusTarget != null) {
       const diff = ((orbit.focusTarget - orbit.angle + 540) % 360) - 180;
       orbit.angle += diff * clamp(dt * 6, 0, 0.2);
       orbit.vel = lerp(orbit.vel, 0, dt * 3);
-      if (Math.abs(diff) < 0.4) { orbit.focusTarget = null; }
+      if (Math.abs(diff) < 0.4) orbit.focusTarget = null;
     } else {
       orbit.angle += (orbit.auto + orbit.vel) * dt;
       orbit.vel = lerp(orbit.vel, 0, dt * 1.8);
@@ -414,7 +414,6 @@
     detail.classList.add('open');
     const close = $('.close', detail);
     close.addEventListener('click', (e) => { e.stopPropagation(); closeDetail(); });
-    $('.close', detail).style.setProperty('--s', 0);
   }
   function closeDetail() {
     detail.classList.remove('open');
@@ -423,20 +422,12 @@
   detail.addEventListener('click', (e) => { if (e.target === detail) closeDetail(); });
 
   /* ============================================================
-     MAIN rAF LOOP  (scroll lerp + orbit + chrome)
+     MAIN rAF LOOP  (orbit + chrome)
      ============================================================ */
   let last = performance.now();
   function loop(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
-
-    if (!native) {
-      targetY = window.scrollY;
-      currentY = lerp(currentY, targetY, 0.09);
-      scrollEl.style.transform = `translate3d(0,${-currentY.toFixed(2)}px,0)`;
-    } else {
-      currentY = window.scrollY;
-    }
     updateChrome();
     orbitLoop(dt);
     requestAnimationFrame(loop);
@@ -450,8 +441,6 @@
 
   // ⬇ Replace with your Apps Script Web App URL (see GOOGLE_SHEETS.md)
   const SHEETS_URL = '';
-
-  const fieldIds = { name: 'name', email: 'email', budget: 'budget', message: 'message' };
 
   function validate() {
     let ok = true;
@@ -494,19 +483,17 @@
 
     try {
       if (!SHEETS_URL) {
-        // Demo mode — no backend URL configured yet.
         await new Promise((r) => setTimeout(r, 900));
         console.log('[Site Mango] Form payload (backend not configured):', payload);
         formStatus.textContent = 'Backend not configured — payload logged to console.';
         formStatus.className = 'form-status err';
       } else {
-        const res = await fetch(SHEETS_URL, {
+        await fetch(SHEETS_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        // Apps Script redirects on success; no-cors resolves opaque.
         formStatus.textContent = 'Received. We’ll be in touch within one working day.';
         formStatus.className = 'form-status ok';
         form.reset();
@@ -524,27 +511,17 @@
   /* ============================================================
      INIT
      ============================================================ */
-  window.addEventListener('load', () => {
-    measure();
-    setupScrollMode();
+  function init() {
+    updateChrome();
     resizeOrbit();
     requestAnimationFrame(loop);
-  });
-
-  let rT;
-  window.addEventListener('resize', () => {
-    clearTimeout(rT);
-    rT = setTimeout(() => { measure(); resizeOrbit(); }, 200);
-  });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); });
-
-  // top button
-  $('#toTop').addEventListener('click', () => {
-    if (native) window.scrollTo({ top: 0, behavior: 'smooth' });
-    else { window.scrollTo({ top: 0, behavior: 'auto' }); targetY = 0; }
-  });
-
-  if (document.readyState !== 'loading') {
-    measure(); setupScrollMode(); resizeOrbit(); requestAnimationFrame(loop);
   }
+
+  window.addEventListener('load', init);
+  let rT;
+  window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(resizeOrbit, 200); });
+
+  $('#toTop').addEventListener('click', () => { scrollToY(0); });
+
+  if (document.readyState !== 'loading') init();
 })();

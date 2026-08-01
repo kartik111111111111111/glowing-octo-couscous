@@ -8,8 +8,10 @@ build step, no framework, no heavy WebGL.
 
 Open `index.html` in a browser. That's it.
 
-- **Smooth scroll** — spring-based lerp of a fixed content layer (auto-switches to
-  native scroll on touch devices and `prefers-reduced-motion`).
+- **Scroll** — reliable native scrolling with cinematic scroll-linked effects:
+  the orbit accelerates as you scroll, the hero parallaxes, and sections reveal
+  on entry. Smooth anchor navigation via `scroll-behavior`. No fragile
+  fixed-layer tricks, so navigation always works on every browser and device.
 - **Custom cursor** — dot + trailing ring with a morphing contextual label.
 - **Orbital portfolio** — a 25°-tilted, continuously rotating 3D gallery. Scroll to
   speed it, drag to steer, click to bring a project to the camera and open its case

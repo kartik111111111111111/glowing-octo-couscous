@@ -26,6 +26,10 @@
 html{
   background:var(--bg);
   -webkit-text-size-adjust:100%;
+  scroll-behavior:smooth;
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
 }
 
 body{
@@ -58,19 +62,14 @@ em{font-style:normal}
 
 /* ============================================================
    SCROLL WRAPPER
-   The scroll container is a fixed, transformed layer while a
-   spacer (height = content height) provides the scrollbar.
+   Normal document flow — native scrolling is reliable and
+   performant everywhere. Motion is added through scroll-linked
+   effects, not by faking the scroll position.
    ============================================================ */
 .scroll{
-  position:fixed;
-  inset:0;
+  position:relative;
   width:100%;
-  will-change:transform;
-  transform:translate3d(0,0,0);
-  overflow:hidden;
-  pointer-events:auto;
 }
-.spacer{height:0}
 
 /* ============================================================
    BACKGROUND — layered, alive, OLED-black
@@ -233,7 +232,9 @@ body.cursor-on .cursor{display:block}
 /* ============================================================
    SHARED
    ============================================================ */
-section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-index:1}
+section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-index:1;
+  scroll-margin-top:70px}
+#top{scroll-margin-top:0}
 .hero{padding:0;min-height:100vh;display:flex;align-items:center}
 
 .section-head{margin-bottom:clamp(50px,8vh,90px)}
@@ -502,6 +503,6 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
-  .scroll{transform:none !important;position:static !important}
   [data-reveal]{opacity:1 !important;transform:none !important;filter:none !important}
+  .hero-title{transform:none !important}
 }
