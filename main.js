@@ -81,6 +81,41 @@
   }
 
   /* ============================================================
+     TECH KEYWORDS  (random monospace chips rising near cursor)
+     ============================================================ */
+  const techEl = $('#techKeywords');
+  if (techEl && finePointer && !reduced) {
+    const TECH = ['RENDER','NODE.JS','WEBGL','AI.CORE','V8','TS','REACT','OPTIMIZE','GPU','KERNEL','CI/CD','D3','WASM','SSG','CDN','API','GRAPHQL','LATENCY','FPS','PIXEL'];
+    const UNITS = ['ms','hz','fps','kb','req/s','cores','%','v','rpm'];
+    let lastSpawn = 0;
+    setInterval(() => {
+      const now = performance.now();
+      if (now - lastSpawn < 320) return; // throttle
+      lastSpawn = now;
+      // spawn a burst of 1-2 chips
+      const count = Math.random() < 0.4 ? 2 : 1;
+      for (let k = 0; k < count; k++) {
+        const chip = document.createElement('span');
+        chip.className = 'tech-keyword';
+        const word = TECH[(Math.random() * TECH.length) | 0];
+        const unit = UNITS[(Math.random() * UNITS.length) | 0];
+        const val = (Math.random() * 100).toFixed(Math.random() < 0.5 ? 0 : 1);
+        chip.innerHTML = word + ' <span>' + val + unit + '</span>';
+        // spawn near current pointer, with random offset
+        const ox = (Math.random() * 140 - 70);
+        const oy = (Math.random() * 60 - 20);
+        const x = clamp(mx + ox, 24, window.innerWidth - 24);
+        const y = clamp(my + oy, 40, window.innerHeight - 40);
+        chip.style.left = x + 'px';
+        chip.style.top = y + 'px';
+        techEl.appendChild(chip);
+        requestAnimationFrame(() => chip.classList.add('rise'));
+        setTimeout(() => { if (chip.parentNode) chip.remove(); }, 1500);
+      }
+    }, 1900);
+  }
+
+  /* ============================================================
      PROGRESS + NAV SHRINK + HERO PARALLAX
      ============================================================ */
   const progressBar = $('#progress span');

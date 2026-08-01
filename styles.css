@@ -42,6 +42,18 @@ body{
   text-rendering:optimizeLegibility;
   overflow-x:hidden;
   cursor:none;
+  -webkit-user-select:none;
+  -moz-user-select:none;
+  -ms-user-select:none;
+  user-select:none;
+}
+
+/* text stays selectable inside form fields and the copyable footer address */
+input, textarea, select, [contenteditable="true"]{
+  -webkit-user-select:text;
+  -moz-user-select:text;
+  -ms-user-select:text;
+  user-select:text;
 }
 
 @media (pointer:coarse), (hover:none){
@@ -169,6 +181,30 @@ body.cursor-on .cursor{display:block}
 .cursor.is-hover .cursor-dot{opacity:0}
 .cursor.is-label .cursor-label{opacity:1}
 .cursor.is-hidden{display:none}
+
+/* ============================================================
+   TECH KEYWORDS  (random chips floating near the cursor)
+   ============================================================ */
+.tech-keywords{position:fixed;inset:0;z-index:10001;pointer-events:none;overflow:hidden}
+.tech-keyword{
+  position:absolute;transform:translate(-50%,-100%);
+  font-family:'SF Mono','JetBrains Mono',ui-monospace,Consolas,monospace;
+  font-size:9px;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--text);background:rgba(16,16,16,.85);
+  border:1px solid var(--border-strong);border-radius:4px;padding:5px 10px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 6px 20px -8px rgba(0,0,0,.8), inset 0 0 12px rgba(255,255,255,.04);
+  opacity:0;white-space:nowrap;
+}
+.tech-keyword::before{content:"> " ;color:var(--text-2)}
+.tech-keyword span{color:var(--text-2)}
+.tech-keyword.rise{animation:techRise 1.4s var(--ease-out) forwards}
+@keyframes techRise{
+  0%{opacity:0;transform:translate(-50%,-80%) scale(.85);filter:blur(2px)}
+  18%{opacity:1;transform:translate(-50%,-100%) scale(1);filter:none}
+  80%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-190%) scale(.9);filter:blur(3px)}
+}
 
 /* ============================================================
    PROGRESS BAR
@@ -426,34 +462,94 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
 /* ============================================================
    PROCESS
    ============================================================ */
-.process-list{border-top:1px solid var(--border)}
+.process-list{border-top:1px solid var(--border);position:relative}
 .process-item{
-  display:flex;gap:clamp(16px,3vw,40px);align-items:flex-start;
-  padding:clamp(28px,5vh,48px) 0;border-bottom:1px solid var(--border);
+  display:flex;gap:clamp(18px,3vw,44px);align-items:flex-start;
+  padding:clamp(30px,6vh,56px) 0;border-bottom:1px solid var(--border);
   position:relative;overflow:hidden;
 }
-.process-item::before{content:"";position:absolute;inset:0;background:var(--glass);transform:scaleY(0);transform-origin:bottom;transition:transform .6s var(--ease-out);z-index:-1}
+/* bright glass wash sweeping up on hover */
+.process-item::before{
+  content:"";position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;
+  background:linear-gradient(180deg, transparent, rgba(255,255,255,.05) 60%, rgba(255,255,255,.09));
+  transition:transform .7s var(--ease-out);z-index:0;
+}
+.process-item::after{ /* left accent line on hover */
+  content:"";position:absolute;left:0;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg, var(--text), transparent);
+  transform:scaleY(0);transform-origin:top;transition:transform .6s var(--ease-out) .1s;z-index:1;
+}
 .process-item:hover::before{transform:scaleY(1)}
-.process-num{font-size:clamp(20px,3vw,34px);font-weight:300;color:var(--text-3);font-variant-numeric:tabular-nums;min-width:1.4em}
-.process-body h3{font-size:clamp(24px,4vw,46px);font-weight:600;letter-spacing:-.02em;line-height:1;margin-bottom:10px}
-.process-body p{color:var(--text-2);max-width:58ch;font-size:15px}
-.process-meta{display:block;margin-top:14px;font-size:9px;letter-spacing:.34em;color:var(--text-3)}
-.process-arrow{font-size:22px;color:var(--text-3);transition:.4s var(--spring);margin-left:auto}
-.process-item:hover .process-arrow{color:var(--text);transform:translate(4px,-4px)}
+.process-item:hover::after{transform:scaleY(1)}
+.process-num{
+  font-size:clamp(46px,7vw,96px);font-weight:600;line-height:.85;
+  letter-spacing:-.03em;color:transparent;z-index:1;min-width:1.1em;
+  -webkit-text-stroke:1px rgba(245,245,242,.34);
+  font-variant-numeric:tabular-nums;
+  transition:.5s var(--ease-out);
+}
+.process-item:hover .process-num{
+  -webkit-text-stroke-color:var(--text);
+  transform:translateX(4px);
+}
+.process-body{z-index:1;padding-top:6px}
+.process-body h3{
+  font-size:clamp(28px,4.6vw,54px);font-weight:600;letter-spacing:-.02em;
+  line-height:1;margin-bottom:12px;color:var(--text);
+}
+.process-body p{color:var(--text-2);max-width:58ch;font-size:15px;line-height:1.65}
+.process-meta{
+  display:inline-flex;gap:8px;align-items:center;margin-top:18px;
+  font-size:9px;letter-spacing:.34em;color:var(--text);
+  background:var(--glass);border:1px solid var(--border-strong);
+  border-radius:100px;padding:7px 14px;
+}
+.process-meta::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--text);animation:blink 1.4s steps(2) infinite}
+.process-arrow{
+  font-size:26px;color:var(--text-3);transition:.5s var(--spring);
+  margin-left:auto;align-self:center;z-index:1;
+}
+.process-item:hover .process-arrow{color:var(--text);transform:translate(6px,-6px)}
 
 /* ============================================================
    SERVICES
    ============================================================ */
-.services-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);border:1px solid var(--border)}
-.service{background:var(--bg);padding:clamp(26px,4vw,52px);position:relative;overflow:hidden;
-  transition:background .5s ease}
+.services-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(14px,2vw,22px)}
+.service{
+  background:linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border:1px solid var(--border-strong);
+  padding:clamp(28px,4vw,54px);position:relative;overflow:hidden;
+  border-radius:16px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 24px 60px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
+  transition:transform .6s var(--spring), border-color .5s ease, background .5s ease;
+}
+/* glass top reflection */
+.service::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+}
+/* cursor light */
 .service::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;
-  background:radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.05), transparent 55%);
-  opacity:0;transition:opacity .5s ease}
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,.09), transparent 55%);
+  opacity:0;transition:opacity .5s ease;mix-blend-mode:screen}
+.service:hover{transform:translateY(-6px);border-color:var(--text)}
 .service:hover::after{opacity:1}
-.service-index{font-size:11px;letter-spacing:.3em;color:var(--text-3)}
-.service h3{font-size:clamp(22px,3.4vw,38px);font-weight:600;letter-spacing:-.02em;margin:16px 0 10px;line-height:1}
-.service p{color:var(--text-2);max-width:34ch;font-size:15px}
+.service-index{font-size:12px;letter-spacing:.3em;color:var(--text);
+  display:inline-flex;align-items:center;gap:10px}
+.service-index::after{content:"";height:1px;width:26px;background:var(--text-3)}
+.service h3{
+  font-size:clamp(26px,3.8vw,42px);font-weight:600;letter-spacing:-.02em;
+  margin:22px 0 12px;line-height:1;color:var(--text);
+}
+.service p{color:var(--text-2);max-width:34ch;font-size:15px;line-height:1.6}
+/* rotating decorative glyph */
+.service-glyph{
+  position:absolute;top:26px;right:26px;width:46px;height:46px;border-radius:50%;
+  border:1px solid var(--border-strong);display:grid;place-items:center;
+  font-size:15px;color:var(--text-3);transition:.5s var(--ease-out);
+}
+.service:hover .service-glyph{border-color:var(--text);color:var(--text);transform:rotate(90deg)}
 
 /* ============================================================
    ABOUT
