@@ -288,26 +288,10 @@
       desc:'A modern café website blending online ordering, storytelling, and product sales with rich imagery and understated motion.',
       highlights:['Menu','Reservations','Online shop'],
       tags:['Café','E-commerce','Web'] },
-    { name:'MotionLab', category:'Video Production', year:'2024',
-      desc:'A cinematic portfolio emphasizing fullscreen reels, immersive transitions, and dynamic typography for a creative production studio.',
-      highlights:['Video-first','Reel showcase','Motion graphics'],
-      tags:['Video Production','Cinematic','Motion'] },
-    { name:'Atlas Build', category:'Construction', year:'2024',
-      desc:'A bold industrial website showcasing completed projects, progress tracking, and interactive timelines for large-scale infrastructure work.',
-      highlights:['Project gallery','Timeline','Drone imagery'],
-      tags:['Construction','Timeline','Bold'] },
-    { name:'Lumi Health', category:'Healthcare', year:'2023',
-      desc:'A patient-focused healthcare platform with online appointments, doctor profiles, and an approachable visual language that balances professionalism and accessibility.',
-      highlights:['Appointment booking','Medical records','Responsive design'],
-      tags:['Healthcare','Platform','Accessible'] },
     { name:'Drift Motors', category:'Automotive', year:'2026',
       desc:'A premium electric vehicle showcase with cinematic animations, vehicle configurators, and immersive specification pages.',
       highlights:['360° vehicle views','Configurator','Performance stats'],
-      tags:['Automotive','Configurator','Cinematic'] },
-    { name:'Bloom Events', category:'Event Management', year:'2025',
-      desc:'An elegant events platform where weddings, conferences, and private celebrations are presented through immersive galleries and timeline-based planning.',
-      highlights:['Event planning','Gallery','RSVP system'],
-      tags:['Events','Timeline','Elegant'] }
+      tags:['Automotive','Configurator','Cinematic'] }
   ].map((p, i) => ({ ...p, mk: MKS[i % MKS.length], url: p.name.toLowerCase().replace(/[^a-z0-9]+/g,'') + '.studio' }));
 
   /* ============================================================
