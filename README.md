@@ -13,9 +13,11 @@ Open `index.html` in a browser. That's it.
   on entry. Smooth anchor navigation via `scroll-behavior`. No fragile
   fixed-layer tricks, so navigation always works on every browser and device.
 - **Custom cursor** — dot + trailing ring with a morphing contextual label.
-- **Orbital portfolio** — a 25°-tilted, continuously rotating 3D gallery. Scroll to
-  speed it, drag to steer, click to bring a project to the camera and open its case
-  study.
+- **Typewriter hero** — "WE BUILD ____" cycles through words with a blinking caret.
+- **Orbital portfolio** — 12 projects on a 25°-tilted, continuously rotating 3D
+  gallery. Scroll to speed it, drag to steer, click to bring a project to the camera
+  and open its case study (with highlights and category).
+- **Animated counters** — stats count up from 0 to their target when scrolled into view.
 - **Background** — film grain, mouse-tracked spotlight, drifting radial light,
   vignette, and a grid revealed only by lighting. Quietly alive, OLED black.
 - **Glass UI** — architectural glass panels with reflections, blur and magnetic

@@ -120,6 +120,56 @@
   tickClock(); setInterval(tickClock, 1000);
 
   /* ============================================================
+     TYPEWRITER  (hero — WE BUILD ____)
+     ============================================================ */
+  const typeEl = $('#typewriter');
+  if (typeEl) {
+    const words = (() => { try { return JSON.parse(typeEl.dataset.words || '[]'); } catch (e) { return []; } })();
+    if (words.length) {
+      let w = 0, char = 0, deleting = false;
+      (function type() {
+        const word = words[w];
+        typeEl.textContent = word.slice(0, char);
+        let delay = deleting ? 45 : 80;
+        if (!deleting && char === word.length) { delay = 2000; deleting = true; }
+        else if (deleting && char === 0) { deleting = false; w = (w + 1) % words.length; delay = 350; }
+        else char += deleting ? -1 : 1;
+        setTimeout(type, delay);
+      })();
+    }
+  }
+
+  /* ============================================================
+     ANIMATED COUNTERS  (0 → target on reveal)
+     ============================================================ */
+  function animateCount(el) {
+    const target = parseInt(el.dataset.count, 10) || 0;
+    const pad = parseInt(el.dataset.pad, 10) || 0;
+    const dur = 1600;
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min((now - start) / dur, 1);
+      const eased = 1 - Math.pow(1 - t, 4); // easeOutQuart
+      const val = Math.round(target * eased);
+      el.textContent = String(val).padStart(pad, '0');
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = String(target).padStart(pad, '0');
+    }
+    requestAnimationFrame(step);
+  }
+  const counterObserver = ('IntersectionObserver' in window)
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            animateCount(en.target);
+            counterObserver.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.6 })
+    : null;
+  $$('[data-count]').forEach((el) => { if (counterObserver) counterObserver.observe(el); else animateCount(el); });
+
+  /* ============================================================
      REVEALS  — IntersectionObserver + scroll fallback
      ============================================================ */
   const revealEls = $$('[data-reveal]');
@@ -220,20 +270,57 @@
   /* ============================================================
      PROJECT DATA
      ============================================================ */
+  const MKS = ['mk1','mk2','mk3','mk4','mk5','mk6'];
   const PROJECTS = [
-    { name:'NOMA', client:'Spatial Studio', year:'2025', role:'Art Direction · Development', mk:'mk1',
-      word:'NOMA', url:'noma.studio', desc:'An architectural portfolio where scale, light and restraint speak louder than words — a slow, gallery-like browse through concrete and shadow.', tags:['Art Direction','Editorial','GSAP'] },
-    { name:'LUMEN', client:'Lighting Brand', year:'2025', role:'Web Design · Motion', mk:'mk2',
-      word:'LUMEN', url:'lumen.light', desc:'A lighting house presented as a study in luminance — interfaces tuned to glow gently rather than shout, with motion that mirrors real light behaviour.', tags:['Brand','Motion','WebGL'] },
-    { name:'ATELIER', client:'Fashion Editorial', year:'2024', role:'Art Direction · Build', mk:'mk3',
-      word:'ATELIER', url:'atelier.mode', desc:'A seasonal lookbook rendered as a continuous cinematic scroll — fabric, form and typography cut from the same quiet cloth.', tags:['Editorial','E-commerce','CMS'] },
-    { name:'FORMA', client:'Object Design', year:'2024', role:'Design · Development', mk:'mk4',
-      word:'FORMA', url:'forma.objects', desc:'Precision-made objects deserve a precise stage. Monochrome product pages with surgical grid work and spring-loaded interaction.', tags:['Product','UI System','Animation'] },
-    { name:'KINETIC', client:'Motion Studio', year:'2023', role:'Creative Direction · Dev', mk:'mk5',
-      word:'KINETIC', url:'kinetic.mv', desc:'A showreel site that behaves like the work it showcases — every scroll a sequence, every hover a cut, every pixel timed.', tags:['Reel','Timeline','Scroll'] },
-    { name:'AURA', client:'Audio Brand', year:'2026', role:'Identity · Experience', mk:'mk6',
-      word:'AURA', url:'aura.sound', desc:'A listening brand built around atmosphere — haptic-feeling scroll, soft parallax, and a colour palette that stays politely in the dark.', tags:['Identity','Interaction','Sound'] }
-  ];
+    { name:'Aurelius', category:'Luxury E-commerce', year:'2026',
+      desc:'A premium shopping experience for handcrafted Swiss watches featuring immersive product storytelling, cinematic transitions, and an editorial checkout flow.',
+      highlights:['Product configurator','Smooth image transitions','Premium storytelling','Mobile-first luxury shopping'],
+      tags:['Luxury E-Commerce','GSAP'] },
+    { name:'North Studio', category:'Creative Agency', year:'2026',
+      desc:'A minimal portfolio built around typography, immersive scrolling, and experimental interactions that make every project presentation feel like a gallery exhibition.',
+      highlights:['Scroll storytelling','Dynamic layouts','Motion design','CMS integration'],
+      tags:['Creative Agency','GSAP','Motion'] },
+    { name:'Helix AI', category:'AI SaaS', year:'2025',
+      desc:'An AI platform dashboard focused on clarity and speed, with interactive onboarding, data visualizations, and elegant dark-mode interfaces.',
+      highlights:['Dashboard UI','Charts','Authentication','SaaS Design'],
+      tags:['AI SaaS','Dashboard','UI'] },
+    { name:'Casa Forma', category:'Interior Design', year:'2025',
+      desc:'A refined portfolio for an architecture and interior studio where photography, whitespace, and subtle animations create a calm, premium browsing experience.',
+      highlights:['Editorial layouts','Before/after galleries','Project storytelling'],
+      tags:['Interior Design','Editorial','Animation'] },
+    { name:'Ember Coffee', category:'Café & Roastery', year:'2025',
+      desc:'A modern café website blending online ordering, storytelling, and product sales with rich imagery and understated motion.',
+      highlights:['Menu','Reservations','Online shop'],
+      tags:['Café','E-commerce','Web'] },
+    { name:'MotionLab', category:'Video Production', year:'2024',
+      desc:'A cinematic portfolio emphasizing fullscreen reels, immersive transitions, and dynamic typography for a creative production studio.',
+      highlights:['Video-first','Reel showcase','Motion graphics'],
+      tags:['Video Production','Cinematic','Motion'] },
+    { name:'Nova Finance', category:'FinTech', year:'2024',
+      desc:'A financial services website designed to communicate trust through clean layouts, polished microinteractions, and secure client onboarding.',
+      highlights:['Client portal','Investment dashboard','Trust-focused design'],
+      tags:['FinTech','Web','Microinteractions'] },
+    { name:'Atlas Build', category:'Construction', year:'2024',
+      desc:'A bold industrial website showcasing completed projects, progress tracking, and interactive timelines for large-scale infrastructure work.',
+      highlights:['Project gallery','Timeline','Drone imagery'],
+      tags:['Construction','Timeline','Bold'] },
+    { name:'Lumi Health', category:'Healthcare', year:'2023',
+      desc:'A patient-focused healthcare platform with online appointments, doctor profiles, and an approachable visual language that balances professionalism and accessibility.',
+      highlights:['Appointment booking','Medical records','Responsive design'],
+      tags:['Healthcare','Platform','Accessible'] },
+    { name:'Drift Motors', category:'Automotive', year:'2026',
+      desc:'A premium electric vehicle showcase with cinematic animations, vehicle configurators, and immersive specification pages.',
+      highlights:['360° vehicle views','Configurator','Performance stats'],
+      tags:['Automotive','Configurator','Cinematic'] },
+    { name:'Horizon Properties', category:'Real Estate', year:'2025',
+      desc:'A luxury real estate platform featuring immersive property showcases, interactive maps, and high-end listing presentations.',
+      highlights:['Property search','Virtual tours','Mortgage calculator'],
+      tags:['Real Estate','Platform','Interactive'] },
+    { name:'Bloom Events', category:'Event Management', year:'2025',
+      desc:'An elegant events platform where weddings, conferences, and private celebrations are presented through immersive galleries and timeline-based planning.',
+      highlights:['Event planning','Gallery','RSVP system'],
+      tags:['Events','Timeline','Elegant'] }
+  ].map((p, i) => ({ ...p, mk: MKS[i % MKS.length], url: p.name.toLowerCase().replace(/[^a-z0-9]+/g,'') + '.studio' }));
 
   /* ============================================================
      ORBITAL GALLERY
@@ -265,14 +352,14 @@
           </div>
           <div class="browser-body">
             <div class="mini">
-              <div class="mini-top"><span>${p.client}</span><span>${p.year}</span></div>
-              <div class="mini-word">${p.word}</div>
+              <div class="mini-top"><span>${p.category}</span><span>${p.year}</span></div>
+              <div class="mini-word">${p.name}</div>
               <div class="mini-bars"><i></i><i></i><i></i></div>
             </div>
-            <span class="mini-num">0${i + 1}</span>
+            <span class="mini-num">${String(i + 1).padStart(2, '0')}</span>
           </div>
         </div>
-        <div class="orbit-meta"><span>${p.client}</span><b>${p.year}</b><span>LIVE</span></div>
+        <div class="orbit-meta"><span>${p.category}</span><b>${p.year}</b><span>LIVE</span></div>
       </div>`;
     const card = $('.orbit-card', el);
     const browser = $('.browser', el);
@@ -397,29 +484,38 @@
      ============================================================ */
   const detail = document.createElement('div');
   detail.className = 'orbit-detail';
+  const detailBackdrop = document.createElement('div');
+  detailBackdrop.className = 'detail-backdrop';
+  document.body.appendChild(detailBackdrop);
   document.body.appendChild(detail);
 
   function openDetail(i) {
     const p = PROJECTS[i];
     detail.innerHTML = `
       <button class="close" aria-label="Close" data-cursor="CLOSE">✕</button>
+      <div class="detail-index">0${i + 1}</div>
       <div class="big">${p.name}</div>
-      <div class="role">${p.role}</div>
+      <div class="role">${p.category}</div>
       <p class="desc">${p.desc}</p>
+      <div class="detail-hl">
+        ${p.highlights.map((h, k) => `<span>0${k + 1} — ${h}</span>`).join('')}
+      </div>
       <div class="detail-meta">
-        <span>Client — ${p.client}</span>
         <span>Year — ${p.year}</span>
         <span>Tags — ${p.tags.join(' · ')}</span>
       </div>`;
     detail.classList.add('open');
+    detailBackdrop.classList.add('show');
     const close = $('.close', detail);
     close.addEventListener('click', (e) => { e.stopPropagation(); closeDetail(); });
   }
   function closeDetail() {
     detail.classList.remove('open');
+    detailBackdrop.classList.remove('show');
     orbit.focusedIndex = -1;
   }
   detail.addEventListener('click', (e) => { if (e.target === detail) closeDetail(); });
+  detailBackdrop.addEventListener('click', closeDetail);
 
   /* ============================================================
      MAIN rAF LOOP  (orbit + chrome)
@@ -449,7 +545,8 @@
     if (!name.value.trim()) { fieldError(name, true); ok = false; }
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
     if (!email.value.trim() || !emailOk) { fieldError(email, true); ok = false; }
-    if (!budget.value) { fieldError(budget, true); ok = false; }
+    const budgetVal = Number(budget.value);
+    if (!budget.value.trim() || isNaN(budgetVal) || budgetVal < 0) { fieldError(budget, true); ok = false; }
     if (message.value.trim().length < 3) { fieldError(message, true); ok = false; }
     return ok;
   }

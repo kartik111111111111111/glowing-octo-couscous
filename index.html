@@ -74,6 +74,12 @@
         <span class="line" data-reveal><em class="moves">MOVES.</em></span>
       </h1>
 
+      <div class="hero-type" data-reveal>
+        <span class="hero-type-prefix">WE BUILD</span>
+        <span class="hero-type-word" id="typewriter" data-words='["EXPERIENCES","BRANDS","STORIES","WEBSITES","INTERFACES","MOMENTS"]'>&nbsp;</span>
+        <span class="hero-type-caret" aria-hidden="true"></span>
+      </div>
+
       <div class="hero-bottom" data-reveal>
         <p class="hero-text">We build quiet, precise digital experiences for brands that refuse to be ignored. Less decoration. More intent.</p>
         <a class="hero-cta btn" href="#work" data-cursor="VIEW">
@@ -202,9 +208,8 @@
     <div class="about-wrap">
       <p class="about-para" data-reveal>We are a compact team of designers and engineers who believe a website should feel less like a page and more like a room you move through.</p>
       <div class="about-stats">
-        <div class="stat" data-reveal><strong>06</strong><span>Years crafting</span></div>
-        <div class="stat" data-reveal><strong>120+</strong><span>Projects shipped</span></div>
-        <div class="stat" data-reveal><strong>9</strong><span>Design awards</span></div>
+        <div class="stat" data-reveal><strong data-count="6" data-pad="2">0</strong><span>Years crafting</span></div>
+        <div class="stat" data-reveal><strong data-count="120">0</strong><span>Projects shipped</span></div>
       </div>
     </div>
   </section>
@@ -229,15 +234,9 @@
         <span class="field-err">Please enter a valid email</span>
       </div>
       <div class="field" data-reveal>
-        <label for="budget">Project budget</label>
-        <select id="budget" name="budget" required>
-          <option value="" disabled selected>Select a range</option>
-          <option value="< $5k">Under $5k</option>
-          <option value="$5k – $15k">$5k – $15k</option>
-          <option value="$15k – $50k">$15k – $50k</option>
-          <option value="$50k+">$50k+</option>
-        </select>
-        <span class="field-err">Please select a budget</span>
+        <label for="budget">Project budget (USD)</label>
+        <input type="number" id="budget" name="budget" placeholder="e.g. 15000" min="0" inputmode="numeric" autocomplete="off" required />
+        <span class="field-err">Please enter a numeric budget</span>
       </div>
       <div class="field" data-reveal>
         <label for="message">About the project</label>
