@@ -1,1 +1,48 @@
-# glowing-octo-couscous
+# SITE MANGO — Premium Interactive Agency Website
+
+A self-contained, production-quality landing page for **Site Mango**, a premium
+website design & development agency. Built with vanilla **HTML, CSS and JS** — no
+build step, no framework, no heavy WebGL.
+
+## Quick start
+
+Open `index.html` in a browser. That's it.
+
+- **Smooth scroll** — spring-based lerp of a fixed content layer (auto-switches to
+  native scroll on touch devices and `prefers-reduced-motion`).
+- **Custom cursor** — dot + trailing ring with a morphing contextual label.
+- **Orbital portfolio** — a 25°-tilted, continuously rotating 3D gallery. Scroll to
+  speed it, drag to steer, click to bring a project to the camera and open its case
+  study.
+- **Background** — film grain, mouse-tracked spotlight, drifting radial light,
+  vignette, and a grid revealed only by lighting. Quietly alive, OLED black.
+- **Glass UI** — architectural glass panels with reflections, blur and magnetic
+  buttons.
+
+## Files
+
+| Path | Purpose |
+| --- | --- |
+| `index.html` | Markup for all sections |
+| `styles.css` | Full design system (colour, type, glass, orbit, responsive) |
+| `main.js` | Scroller, cursor, orbit, physics, reveals, form logic |
+| `backend/Code.gs` | Google Apps Script backend for the contact form |
+| `GOOGLE_SHEETS.md` | Step-by-step Google Sheets wiring guide |
+
+## Contact form → Google Sheets
+
+The form is wired to a Google Apps Script backend so submissions land in a
+spreadsheet. Follow **[GOOGLE_SHEETS.md](GOOGLE_SHEETS.md)** to connect it in ~3
+minutes. Until then the site runs in demo mode (payload logged to console).
+
+## Design system
+
+- **Palette:** near-monochrome. `#090909` background, `#F5F5F2` text, quiet warm
+  white interaction highlights only. No neon, no gradients-for-their-own-sake.
+- **Type:** Space Grotesk (geometric sans). Massive editorial hero, tiny supporting
+  labels, high contrast.
+- **Motion:** everything uses spring easing / inertia — nothing snaps, nothing is
+  linear.
+
+Rendered responsive across desktop, tablet and mobile, and honours
+`prefers-reduced-motion`.
