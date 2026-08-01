@@ -256,15 +256,40 @@
   });
 
   /* ============================================================
-     SERVICE CARD TILT
+     RIPPLE  (tactile tap feedback on glass buttons)
+     ============================================================ */
+  $$('.btn').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      if (reduced) return;
+      const r = btn.getBoundingClientRect();
+      const d = Math.max(r.width, r.height);
+      const rip = document.createElement('span');
+      rip.className = 'ripple';
+      rip.style.width = rip.style.height = d + 'px';
+      rip.style.left = (e.clientX - r.left - d / 2) + 'px';
+      rip.style.top = (e.clientY - r.top - d / 2) + 'px';
+      btn.appendChild(rip);
+      setTimeout(() => { if (rip.parentNode) rip.remove(); }, 750);
+    });
+  });
+
+  /* ============================================================
+     SERVICE CARD TILT  (mouse) + finger-follow light (touch)
      ============================================================ */
   $$('.service').forEach((card) => {
-    card.addEventListener('mousemove', (e) => {
-      if (!finePointer) return;
+    const track = (x, y) => {
       const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
-      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
-    });
+      card.style.setProperty('--mx', clamp((x - r.left) / r.width * 100, 0, 100) + '%');
+      card.style.setProperty('--my', clamp((y - r.top) / r.height * 100, 0, 100) + '%');
+    };
+    card.addEventListener('mousemove', (e) => { if (finePointer) track(e.clientX, e.clientY); });
+    // glass reflection follows the finger while dragging
+    card.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (t) { track(t.clientX, t.clientY); card.classList.add('interacting'); }
+    }, { passive: true });
+    card.addEventListener('touchend', () => card.classList.remove('interacting'), { passive: true });
+    card.addEventListener('touchcancel', () => card.classList.remove('interacting'), { passive: true });
   });
 
   /* ============================================================
@@ -272,14 +297,16 @@
      ============================================================ */
   const burger = $('#navBurger');
   const menu = $('#menu');
-  burger.addEventListener('click', () => {
-    const open = menu.classList.toggle('open');
+  function setMenu(open) {
+    menu.classList.toggle('open', open);
     burger.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open);
     burger.setAttribute('aria-expanded', open);
-  });
+  }
+  burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
   $$('#menu a').forEach((a, i) => {
     a.style.setProperty('--i', i);
-    a.addEventListener('click', () => { menu.classList.remove('open'); burger.classList.remove('open'); });
+    a.addEventListener('click', () => setMenu(false));
   });
 
   function scrollToY(y, behavior = 'smooth') {
@@ -378,10 +405,24 @@
 
   function resizeOrbit() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const w = Math.min(vw * 0.62, vh * 0.55, 700);
-    orbit.R = Math.max(230, w);
+    const small = vw < 768;
+    const w = Math.min(vw * (small ? 0.5 : 0.62), vh * (small ? 0.5 : 0.55), small ? 330 : 700);
+    orbit.R = Math.max(small ? 150 : 230, w);
   }
   resizeOrbit();
+
+  // Touch-specific affordances
+  if (isTouch) {
+    if (hint) hint.textContent = 'SWIPE TO ROTATE · TAP TO FOCUS';
+    // tactile press on project cards
+    items.forEach((it) => {
+      const press = () => it.browser.classList.add('pressed');
+      const release = () => it.browser.classList.remove('pressed');
+      it.el.addEventListener('touchstart', press, { passive: true });
+      it.el.addEventListener('touchend', release, { passive: true });
+      it.el.addEventListener('touchcancel', release, { passive: true });
+    });
+  }
 
   /* pointer interaction */
   stage.addEventListener('pointerdown', (e) => {
@@ -412,16 +453,21 @@
         const d = (sx - px) ** 2 + (sy - py) ** 2;
         if (d < bd) { bd = d; best = it.i; }
       });
-      focusItem(best);
+      // Desktop: tap opens directly. Touch: first tap focuses, tap again opens.
+      if (isTouch) {
+        if (orbit.focusedIndex === best) { openDetail(best); }
+        else { alignItem(best); }
+      } else {
+        alignItem(best); openDetail(best);
+      }
     }
   });
 
-  function focusItem(i) {
+  function alignItem(i) {
     const eff = orbit.angle + items[i].base;
     const targetEff = Math.round(eff / 360) * 360;
     orbit.focusTarget = targetEff - items[i].base;
     orbit.focusedIndex = i;
-    openDetail(i);
   }
 
   // Scrolling feeds momentum into the orbit (as well as drag + auto drift).
@@ -481,6 +527,8 @@
       it.el.style.zIndex = Math.round(z) + 100;
       it.el.style.opacity = opacity;
       it.card.style.transform = `rotateY(${(-effDeg).toFixed(2)}deg)`;
+      // highlight the focused project
+      it.el.classList.toggle('active', orbit.focusedIndex === it.i);
     });
 
     if (finePointer && !reduced) applyBend();
@@ -526,13 +574,22 @@
 
   /* ============================================================
      MAIN rAF LOOP  (orbit + chrome)
+     Pauses the orbit when scrolled far out of view (perf/battery).
      ============================================================ */
+  let orbitVisible = true;
+  const orbitSection = $('#work');
+  if ('IntersectionObserver' in window && orbitSection) {
+    new IntersectionObserver((en) => {
+      en.forEach((e) => { orbitVisible = e.isIntersecting; });
+    }, { rootMargin: '25% 0px' }).observe(orbitSection);
+  }
+
   let last = performance.now();
   function loop(now) {
     const dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
     updateChrome();
-    orbitLoop(dt);
+    if (orbitVisible) orbitLoop(dt); else orbit.angle += orbit.auto * dt;
     requestAnimationFrame(loop);
   }
 

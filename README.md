@@ -48,5 +48,15 @@ minutes. Until then the site runs in demo mode (payload logged to console).
 - **Motion:** everything uses spring easing / inertia — nothing snaps, nothing is
   linear.
 
-Rendered responsive across desktop, tablet and mobile, and honours
-`prefers-reduced-motion`.
+## Mobile-first experience
+Built for touch, not scaled-down desktop:
+- **Fullscreen cinematic menu** — the page content recedes (scale + blur) while links
+  reveal sequentially; refined close animation.
+- **Touch orbital gallery** — swipe to rotate, flick for momentum, tap to focus, tap
+  again to open. The focused project auto-aligns near center and highlights.
+- **Tactile feedback** — glass buttons ripple, cards compress on press, service-card
+  glass follows your finger while dragging.
+- **Fluid responsive type** via `clamp()` at 320–1024px; bottom-sheet case-study panel
+  on phones.
+- **Performance** — reduced glass blur on touch, simplified background layers, and the
+  orbit pauses when scrolled off-screen. Honours `prefers-reduced-motion`.
