@@ -503,6 +503,15 @@
       highlights:['System boot','Material studies','Performance','Configurator'],
       tags:['Automotive','Cinematic','Configurator'] }
   ].map((p, i) => ({ ...p, mk: MKS[i % MKS.length] }));
+  // static first-frame preview images (lightweight — no heavy iframe)
+  const PREVIEW = {
+    aurelius: 'images/preview-aurelius.jpg',
+    northstudio: 'images/preview-northstudio.jpg',
+    casaforma: 'images/preview-casaforma.jpg',
+    embercoffee: 'images/preview-embercoffee.jpg',
+    driftmotors: 'images/preview-driftmotors.jpg'
+  };
+  PROJECTS.forEach((p) => { p.preview = PREVIEW[p.url.split('/').filter(Boolean).pop()] || PREVIEW.aurelius; });
 
   /* ============================================================
      ORBITAL GALLERY
@@ -725,14 +734,16 @@
       <div class="big">${p.name}</div>
       <div class="role">${p.category}</div>
       <p class="desc">${p.desc}</p>
-      <div class="detail-preview">
-        <div class="detail-preview-bar">
+      <a class="detail-preview" href="${p.url}" target="_blank" rel="noopener" data-cursor="VISIT" aria-label="Open ${p.name}">
+        <span class="detail-preview-bar">
           <span class="detail-preview-dot"></span><span class="detail-preview-url">${p.url.replace('https://','')}</span>
-        </div>
-        <iframe loading="lazy" src="${p.url}" title="${p.name} live preview"
-          data-cursor="VISIT" referrerpolicy="no-referrer"></iframe>
-        <p class="detail-preview-note">Live preview — some sites may refuse embedding. Use the button to open full screen.</p>
-      </div>
+        </span>
+        <span class="detail-preview-frame">
+          <img loading="lazy" src="${p.preview}" alt="${p.name} — first screen preview" decoding="async" />
+          <span class="detail-preview-cta">OPEN SITE <span>↗</span></span>
+        </span>
+        <span class="detail-preview-note">First screen preview — click to visit the live site</span>
+      </a>
       <div class="detail-hl">
         ${p.highlights.map((h, k) => `<span>0${k + 1} — ${h}</span>`).join('')}
       </div>
@@ -963,19 +974,37 @@
     toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
+  /* robust open-external: real anchor click beats window.open for popup
+     blockers (esp. inside the preview iframe); falls back to same-tab nav */
+  function openExternal(url) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { if (a.parentNode) a.remove(); }, 300);
+  }
+
   /* ============================================================
      RANDOM WORK  — spins the orbit + opens a random sample in a new tab
      ============================================================ */
   const randomBtn = $('#randomWork');
   if (randomBtn) {
-    randomBtn.addEventListener('click', () => {
+    randomBtn.addEventListener('click', (e) => {
       if (!PROJECTS.length) return;
+      e.preventDefault();
       const ri = (Math.random() * PROJECTS.length) | 0;
+      // ensure the orbit section is visible so the user sees the spin
+      const workEl = $('#work');
+      if (workEl && onScroll() < workEl.offsetTop - window.innerHeight) {
+        scrollToY(workEl.offsetTop - 60);
+      }
       // spin impulse: throw the orbit and spring-align the chosen card
-      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 20);
+      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 22);
       alignItem(ri);
       // open the random sample in a new tab
-      window.open(PROJECTS[ri].url, '_blank', 'noopener');
+      openExternal(PROJECTS[ri].url);
       if (typeof toast === 'function') toast('Opening ' + PROJECTS[ri].name);
     });
   }
