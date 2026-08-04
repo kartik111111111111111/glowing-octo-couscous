@@ -117,19 +117,37 @@
 
   /* ============================================================
      PROGRESS + NAV SHRINK + HERO PARALLAX
+     Cached doc height (avoids reading scrollHeight each frame).
+     Writes are skipped when nothing changed.
      ============================================================ */
   const progressBar = $('#progress span');
   const nav = $('#nav');
   const heroTitle = $('#top .hero-title');
-  const docH = () => document.documentElement.scrollHeight;
+  let docH = document.documentElement.scrollHeight;
+  let lastP = -1, lastScrolled = null, lastHeroY = null;
+
+  function measureDoc() {
+    docH = document.documentElement.scrollHeight;
+    lastP = -1; lastScrolled = null; lastHeroY = null;
+  }
 
   function updateChrome() {
     const vh = window.innerHeight;
-    const p = (docH() - vh) > 0 ? clamp(scrollY / (docH() - vh), 0, 1) : 0;
-    progressBar.style.width = (p * 100) + '%';
-    nav.classList.toggle('scrolled', scrollY > 30);
-    // gentle hero parallax
-    if (heroTitle && !reduced) heroTitle.style.transform = `translateY(${scrollY * 0.16}px)`;
+    const denom = docH - vh;
+    const p = denom > 0 ? clamp(scrollY / denom, 0, 1) : 0;
+    if (p !== lastP) {
+      progressBar.style.width = (p * 100) + '%';
+      lastP = p;
+    }
+    const scrolled = scrollY > 30;
+    if (scrolled !== lastScrolled) {
+      nav.classList.toggle('scrolled', scrolled);
+      lastScrolled = scrolled;
+    }
+    if (heroTitle && !reduced) {
+      const y = scrollY * 0.16;
+      if (y !== lastHeroY) { heroTitle.style.transform = `translateY(${y}px)`; lastHeroY = y; }
+    }
   }
 
   /* ============================================================
@@ -404,7 +422,7 @@
     el.addEventListener('mouseenter', () => { if (finePointer) hint.textContent = 'CLICK TO FOCUS'; });
     el.addEventListener('mouseleave', () => { if (finePointer) hint.textContent = 'DRAG TO STEER · SCROLL TO SPEED'; });
     track.appendChild(el);
-    return { p, el, card, browser, i, base: i * STEP };
+    return { p, el, card, browser, i, base: i * STEP, lastBlur: -1 };
   });
 
   function resizeOrbit() {
@@ -479,14 +497,23 @@
     orbit.vel = clamp(orbit.vel + clamp(scrollDelta, -6, 6) * 3, -30, 30);
   }, { passive: true });
 
-  /* hover bend */
+  /* hover bend — only tracked while the pointer is over the stage,
+     and only applied a short while after movement (perf: no work idle) */
+  let bendActive = false;
+  let bendT = 0;
+  stage.addEventListener('mouseenter', () => { bendActive = true; });
+  stage.addEventListener('mouseleave', () => { bendActive = false; });
   stage.addEventListener('mousemove', (e) => {
     const st = stage.getBoundingClientRect();
     orbit.mx = e.clientX - st.left - st.width / 2;
     orbit.my = e.clientY - st.top - st.height / 2;
+    bendT = performance.now();
   });
 
   function applyBend() {
+    if (!bendActive) return;
+    // only while the cursor has recently moved
+    if (performance.now() - bendT > 240) return;
     const thresh = orbit.R * 0.62;
     items.forEach((it) => {
       const rad = ((orbit.angle + it.base) * DEG);
@@ -519,9 +546,10 @@
       orbit.vel = lerp(orbit.vel, 0, dt * 1.8);
     }
 
-    // hefty-but-minimal motion blur driven by angular speed
+    // hefty-but-minimal motion blur driven by angular speed.
+    // Quantized + cached so the filter is only written when it changes.
     const speed = Math.abs(orbit.vel) + (orbit.drag ? 8 : 0);
-    const blur = clamp(speed * 0.28, 0, reduced ? 0 : 9);
+    const blur = reduced ? 0 : clamp(speed * 0.3, 0, 7);
 
     items.forEach((it) => {
       const effDeg = orbit.angle + it.base;
@@ -533,14 +561,18 @@
       const opacity = 0.42 + 0.58 * (0.5 + 0.5 * cosv);
       // depth-aware blur: faster-moving side cards blur more
       const side = 1 - Math.abs(cosv); // 0 front, ~1 sides
-      const itemBlur = blur * (0.25 + 0.75 * side);
+      const itemBlur = Math.round(blur * (0.25 + 0.75 * side));
+      if (itemBlur !== it.lastBlur) {
+        it.lastBlur = itemBlur;
+        it.el.style.filter = itemBlur > 0 ? `blur(${itemBlur}px)` : '';
+      }
       it.el.style.transform = `translate(-50%,-50%) translate3d(${x}px,0,${z}px) scale(${scale})`;
       it.el.style.zIndex = Math.round(z) + 100;
       it.el.style.opacity = opacity;
       it.card.style.transform = `rotateY(${(-effDeg).toFixed(2)}deg)`;
-      it.el.style.filter = itemBlur > 0.2 ? `blur(${itemBlur.toFixed(2)}px)` : '';
-      // highlight the focused project
-      it.el.classList.toggle('active', orbit.focusedIndex === it.i);
+      // highlight the focused project (only toggle when changed)
+      const act = orbit.focusedIndex === it.i;
+      if (act !== it.active) { it.el.classList.toggle('active', act); it.active = act; }
     });
 
     if (finePointer && !reduced) applyBend();
@@ -601,11 +633,15 @@
   }
 
   let last = performance.now();
+  let running = true;
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; });
   function loop(now) {
-    const dt = clamp((now - last) / 1000, 0, 0.05);
-    last = now;
-    updateChrome();
-    if (orbitVisible) orbitLoop(dt); else orbit.angle += orbit.auto * dt;
+    if (running) {
+      const dt = clamp((now - last) / 1000, 0, 0.05);
+      last = now;
+      updateChrome();
+      if (orbitVisible) orbitLoop(dt); else orbit.angle += orbit.auto * dt;
+    }
     requestAnimationFrame(loop);
   }
 
@@ -689,6 +725,7 @@
      INIT
      ============================================================ */
   function init() {
+    measureDoc();
     updateChrome();
     resizeOrbit();
     requestAnimationFrame(loop);
@@ -696,7 +733,7 @@
 
   window.addEventListener('load', init);
   let rT;
-  window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(resizeOrbit, 200); });
+  window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { measureDoc(); resizeOrbit(); }, 200); });
 
   $('#toTop').addEventListener('click', () => { scrollToY(0); });
 

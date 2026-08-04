@@ -106,12 +106,12 @@ em{font-style:normal}
   transform:translateZ(0);
 }
 
-/* big faint radial light fields */
-.bg-glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5}
+/* big faint radial light fields (soft gradient — no blur filter, GPU-friendly) */
+.bg-glow{position:absolute;border-radius:50%;opacity:.5}
 .bg-glow--a{width:60vmax;height:60vmax;top:-20vmax;left:-15vmax;
-  background:radial-gradient(circle, rgba(255,255,255,.05), transparent 65%)}
+  background:radial-gradient(circle, rgba(255,255,255,.05), transparent 62%)}
 .bg-glow--b{width:50vmax;height:50vmax;bottom:-22vmax;right:-18vmax;
-  background:radial-gradient(circle, rgba(255,255,255,.04), transparent 65%)}
+  background:radial-gradient(circle, rgba(255,255,255,.04), transparent 62%)}
 
 /* soft moving ambient light */
 .bg-light{
@@ -411,8 +411,8 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
    ============================================================ */
 .orbit-item{
   position:absolute;left:0;top:0;width:clamp(230px,26vw,360px);
-  transform-style:preserve-3d;cursor:none;will-change:transform;
-  transition:filter .15s ease; /* smooth hefty motion blur */
+  transform-style:preserve-3d;cursor:none;
+  will-change:transform, opacity;
 }
 .orbit-card{
   position:relative;transform-style:preserve-3d;
