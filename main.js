@@ -62,16 +62,20 @@
   }
 
   /* ============================================================
-     THEME TOGGLE  (light / dark)  — persisted in localStorage
+     THEME SWITCH  (light / dark)  — persisted in localStorage.
+     The sun/moon switch is checked = night (dark theme).
      ============================================================ */
-  const themeToggle = $('#themeToggle');
+  const themeSwitch = $('.theme-switch__checkbox');
   const rootEl = document.documentElement;
-  (function applyTheme(saved) {
-    rootEl.setAttribute('data-theme', saved || 'dark');
-  })((() => { try { return localStorage.getItem('sitemango-theme'); } catch (e) { return null; } })() || 'dark');
-  if (themeToggle) {
-    themeToggle.addEventListener('click', () => {
-      const next = rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  function applyTheme(saved) {
+    const theme = saved || 'dark';
+    rootEl.setAttribute('data-theme', theme);
+    if (themeSwitch) themeSwitch.checked = (theme === 'dark');
+  }
+  applyTheme((() => { try { return localStorage.getItem('sitemango-theme'); } catch (e) { return null; } })() || 'dark');
+  if (themeSwitch) {
+    themeSwitch.addEventListener('change', () => {
+      const next = themeSwitch.checked ? 'dark' : 'light';
       rootEl.setAttribute('data-theme', next);
       try { localStorage.setItem('sitemango-theme', next); } catch (e) {}
     });
@@ -749,11 +753,7 @@
       <div class="detail-meta">
         <span>Year — ${p.year}</span>
         <span>Tags — ${p.tags.join(' · ')}</span>
-      </div>
-      <a class="detail-visit btn" href="${p.url}" target="_blank" rel="noopener" data-cursor="VISIT">
-        <span class="btn-text">Open full screen</span>
-        <span class="btn-icon">↗</span>
-      </a>`;
+      </div>`;
     detail.classList.add('open');
     detailBackdrop.classList.add('show');
     const close = $('.close', detail);
