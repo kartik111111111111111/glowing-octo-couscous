@@ -333,28 +333,29 @@
      PROJECT DATA
      ============================================================ */
   const MKS = ['mk1','mk2','mk3','mk4','mk5','mk6'];
+  const GH = 'https://kartik111111111111111.github.io';
   const PROJECTS = [
-    { name:'Aurelius', category:'Luxury E-commerce', year:'2026',
-      desc:'A premium shopping experience for handcrafted Swiss watches featuring immersive product storytelling, cinematic transitions, and an editorial checkout flow.',
-      highlights:['Product configurator','Smooth image transitions','Premium storytelling','Mobile-first luxury shopping'],
-      tags:['Luxury E-Commerce','GSAP'] },
-    { name:'North Studio', category:'Creative Agency', year:'2026',
-      desc:'A minimal portfolio built around typography, immersive scrolling, and experimental interactions that make every project presentation feel like a gallery exhibition.',
-      highlights:['Scroll storytelling','Dynamic layouts','Motion design','CMS integration'],
-      tags:['Creative Agency','GSAP','Motion'] },
-    { name:'Casa Forma', category:'Interior Design', year:'2025',
-      desc:'A refined portfolio for an architecture and interior studio where photography, whitespace, and subtle animations create a calm, premium browsing experience.',
-      highlights:['Editorial layouts','Before/after galleries','Project storytelling'],
-      tags:['Interior Design','Editorial','Animation'] },
-    { name:'Ember Coffee', category:'Café & Roastery', year:'2025',
-      desc:'A modern café website blending online ordering, storytelling, and product sales with rich imagery and understated motion.',
-      highlights:['Menu','Reservations','Online shop'],
-      tags:['Café','E-commerce','Web'] },
-    { name:'Drift Motors', category:'Automotive', year:'2026',
-      desc:'A premium electric vehicle showcase with cinematic animations, vehicle configurators, and immersive specification pages.',
-      highlights:['360° vehicle views','Configurator','Performance stats'],
-      tags:['Automotive','Configurator','Cinematic'] }
-  ].map((p, i) => ({ ...p, mk: MKS[i % MKS.length], url: p.name.toLowerCase().replace(/[^a-z0-9]+/g,'') + '.studio' }));
+    { name:'Aurelius', category:'Luxury Watches', year:'2026', url: GH + '/aurelius/',
+      desc:'A quiet exhibition of sapphire, steel, leather, and patience — a private presentation experience for a Swiss watch house, with a material study and an heirloom configurator.',
+      highlights:['Configurator','Material study','Editorial gallery','Private presentation'],
+      tags:['Luxury Watches','Editorial','Configurator'] },
+    { name:'North Studio', category:'Creative Agency', year:'2026', url: GH + '/northstudio/',
+      desc:'A living creative workspace where ideas become systems — a typography-led studio site with a mouse-driven grid, process chapters, and an archive of work.',
+      highlights:['Mouse-driven grid','Process chapters','Work archive','Studio team'],
+      tags:['Creative Agency','Typography','Motion'] },
+    { name:'Casa Forma', category:'Architecture & Interiors', year:'2025', url: GH + '/casaforma/',
+      desc:'A practice of patience — architecture and interiors for a life lived slowly. Photography, whitespace, and light moving the way the client had not yet imagined.',
+      highlights:['Room stories','Material palette','Light studies','Commission'],
+      tags:['Architecture','Editorial','Light'] },
+    { name:'Ember Coffee', category:'Café & Roastery', year:'2025', url: GH + '/coffee/',
+      desc:'Wood-fired since 2019 — a small-batch roastery told through first-crack rituals, traceable beans, and a twelve-seat tasting counter.',
+      highlights:['Roastery story','Signature drinks','Traceable collection','Reservations'],
+      tags:['Café','Storytelling','Roastery'] },
+    { name:'Drift Motors', category:'Automotive', year:'2026', url: GH + '/driftmotors/',
+      desc:'A sculpture revealed through light — a flagship electric vehicle shown as a system boot, with material studies and a press-and-hold configurator.',
+      highlights:['System boot','Material studies','Performance','Configurator'],
+      tags:['Automotive','Cinematic','Configurator'] }
+  ].map((p, i) => ({ ...p, mk: MKS[i % MKS.length] }));
 
   /* ============================================================
      ORBITAL GALLERY
@@ -394,6 +395,9 @@
           </div>
         </div>
         <div class="orbit-meta"><span>${p.category}</span><b>${p.year}</b><span>LIVE</span></div>
+        <a class="orbit-visit" href="${p.url}" target="_blank" rel="noopener" data-cursor="VISIT">
+          <span>OPEN SAMPLE</span><span class="orbit-visit-arrow">↗</span>
+        </a>
       </div>`;
     const card = $('.orbit-card', el);
     const browser = $('.browser', el);
@@ -515,6 +519,10 @@
       orbit.vel = lerp(orbit.vel, 0, dt * 1.8);
     }
 
+    // hefty-but-minimal motion blur driven by angular speed
+    const speed = Math.abs(orbit.vel) + (orbit.drag ? 8 : 0);
+    const blur = clamp(speed * 0.28, 0, reduced ? 0 : 9);
+
     items.forEach((it) => {
       const effDeg = orbit.angle + it.base;
       const rad = effDeg * DEG;
@@ -523,10 +531,14 @@
       const cosv = Math.cos(rad);
       const scale = 0.72 + 0.34 * (0.5 + 0.5 * cosv);
       const opacity = 0.42 + 0.58 * (0.5 + 0.5 * cosv);
+      // depth-aware blur: faster-moving side cards blur more
+      const side = 1 - Math.abs(cosv); // 0 front, ~1 sides
+      const itemBlur = blur * (0.25 + 0.75 * side);
       it.el.style.transform = `translate(-50%,-50%) translate3d(${x}px,0,${z}px) scale(${scale})`;
       it.el.style.zIndex = Math.round(z) + 100;
       it.el.style.opacity = opacity;
       it.card.style.transform = `rotateY(${(-effDeg).toFixed(2)}deg)`;
+      it.el.style.filter = itemBlur > 0.2 ? `blur(${itemBlur.toFixed(2)}px)` : '';
       // highlight the focused project
       it.el.classList.toggle('active', orbit.focusedIndex === it.i);
     });
@@ -558,7 +570,11 @@
       <div class="detail-meta">
         <span>Year — ${p.year}</span>
         <span>Tags — ${p.tags.join(' · ')}</span>
-      </div>`;
+      </div>
+      <a class="detail-visit btn" href="${p.url}" target="_blank" rel="noopener" data-cursor="VISIT">
+        <span class="btn-text">Visit live site</span>
+        <span class="btn-icon">↗</span>
+      </a>`;
     detail.classList.add('open');
     detailBackdrop.classList.add('show');
     const close = $('.close', detail);
