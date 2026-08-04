@@ -332,12 +332,20 @@
   if (scrambleEls.length && !reduced) {
     const GLYPHS = '█▓▒░<>/\\|=+-*^#%&@$01';
     function wrapTextNode(tn) {
+      // Group into words so a heading never breaks mid-word (each char is a span)
       const frag = document.createDocumentFragment();
-      [...tn.textContent].forEach((ch) => {
-        const s = document.createElement('span');
-        s.className = 'scramble-char';
-        s.textContent = ch;
-        frag.appendChild(s);
+      tn.textContent.split(/(\s+)/).forEach((token) => {
+        if (!token) return;
+        if (/^\s+$/.test(token)) { frag.appendChild(document.createTextNode(token)); return; }
+        const word = document.createElement('span');
+        word.className = 'scramble-word';
+        [...token].forEach((ch) => {
+          const s = document.createElement('span');
+          s.className = 'scramble-char';
+          s.textContent = ch;
+          word.appendChild(s);
+        });
+        frag.appendChild(word);
       });
       tn.replaceWith(frag);
     }
@@ -503,15 +511,6 @@
       highlights:['System boot','Material studies','Performance','Configurator'],
       tags:['Automotive','Cinematic','Configurator'] }
   ].map((p, i) => ({ ...p, mk: MKS[i % MKS.length] }));
-  // static first-frame preview images (lightweight — no heavy iframe)
-  const PREVIEW = {
-    aurelius: 'images/preview-aurelius.jpg',
-    northstudio: 'images/preview-northstudio.jpg',
-    casaforma: 'images/preview-casaforma.jpg',
-    embercoffee: 'images/preview-embercoffee.jpg',
-    driftmotors: 'images/preview-driftmotors.jpg'
-  };
-  PROJECTS.forEach((p) => { p.preview = PREVIEW[p.url.split('/').filter(Boolean).pop()] || PREVIEW.aurelius; });
 
   /* ============================================================
      ORBITAL GALLERY
@@ -737,12 +736,12 @@
       <a class="detail-preview" href="${p.url}" target="_blank" rel="noopener" data-cursor="VISIT" aria-label="Open ${p.name}">
         <span class="detail-preview-bar">
           <span class="detail-preview-dot"></span><span class="detail-preview-url">${p.url.replace('https://','')}</span>
+          <span class="detail-preview-open">OPEN ↗</span>
         </span>
         <span class="detail-preview-frame">
-          <img loading="lazy" src="${p.preview}" alt="${p.name} — first screen preview" decoding="async" />
-          <span class="detail-preview-cta">OPEN SITE <span>↗</span></span>
+          <span class="detail-preview-title">${p.name}</span>
+          <span class="detail-preview-cta">VISIT THE LIVE SITE <span>↗</span></span>
         </span>
-        <span class="detail-preview-note">First screen preview — click to visit the live site</span>
       </a>
       <div class="detail-hl">
         ${p.highlights.map((h, k) => `<span>0${k + 1} — ${h}</span>`).join('')}
@@ -975,7 +974,7 @@
   }
 
   /* robust open-external: real anchor click beats window.open for popup
-     blockers (esp. inside the preview iframe); falls back to same-tab nav */
+     blockers; robust against popup-blocking contexts */
   function openExternal(url) {
     const a = document.createElement('a');
     a.href = url;
