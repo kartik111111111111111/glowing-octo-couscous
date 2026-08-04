@@ -328,71 +328,36 @@
   window.addEventListener('load', revealFallback);
 
   /* ============================================================
-     SCRAMBLE-DECODE HEADINGS
-     Split each .scramble heading into chars; decode from random
-     glyphs to the real text once it scrolls into view.
+     HEADING REVEAL  (clean, reliable word-by-word stagger)
+     Each .section-title word is wrapped so the text stays intact
+     while animating in — never garbled, always correct.
      ============================================================ */
-  const scrambleEls = $$('.scramble');
-  if (scrambleEls.length && !reduced) {
-    const GLYPHS = '█▓▒░<>/\\|=+-*^#%&@$01';
-    function wrapTextNode(tn) {
-      // Group into words so a heading never breaks mid-word (each char is a span)
-      const frag = document.createDocumentFragment();
-      tn.textContent.split(/(\s+)/).forEach((token) => {
-        if (!token) return;
-        if (/^\s+$/.test(token)) { frag.appendChild(document.createTextNode(token)); return; }
-        const word = document.createElement('span');
-        word.className = 'scramble-word';
-        [...token].forEach((ch) => {
-          const s = document.createElement('span');
-          s.className = 'scramble-char';
-          s.textContent = ch;
-          word.appendChild(s);
-        });
-        frag.appendChild(word);
-      });
-      tn.replaceWith(frag);
-    }
-    scrambleEls.forEach((el) => {
-      el.dataset.final = el.textContent;
-      // wrap every text node's characters into spans, preserving <em> hierarchy
-      const walker = document.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */);
+  const titleEls = $$('.section-title');
+  if (titleEls.length && !reduced) {
+    function wrapWords(el) {
+      // remember em styling: wrap each text node's words, keep <em>
+      const walker = document.createTreeWalker(el, 4 /* SHOW_TEXT */);
       const tns = [];
       let n;
       while ((n = walker.nextNode())) tns.push(n);
-      tns.forEach(wrapTextNode);
-    });
-    function decode(el) {
-      const chars = el.querySelectorAll('.scramble-char');
-      if (!chars.length) return;
-      const final = el.dataset.final;
-      const dur = 700, t0 = performance.now();
-      (function step(now) {
-        const t = clamp((now - t0) / dur, 0, 1);
-        const reveal = Math.floor(t * final.length);
-        chars.forEach((c, i) => {
-          const target = final[i];
-          if (i < reveal) { c.textContent = target; c.style.opacity = '1'; }
-          else if (t < 1) {
-            c.textContent = target === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-            c.style.opacity = String(0.5 + Math.random() * 0.5);
-          }
+      tns.forEach((tn) => {
+        const frag = document.createDocumentFragment();
+        tn.textContent.split(/(\s+)/).forEach((token) => {
+          if (!token) return;
+          if (/^\s+$/.test(token)) { frag.appendChild(document.createTextNode(token)); return; }
+          const w = document.createElement('span');
+          w.className = 'title-word';
+          w.textContent = token;
+          frag.appendChild(w);
         });
-        if (t < 1) requestAnimationFrame(step);
-        else { chars.forEach((c, i) => { c.textContent = final[i]; c.style.opacity = '1'; }); }
-      })(t0);
+        tn.replaceWith(frag);
+      });
     }
-    const scrambleObserver = ('IntersectionObserver' in window)
-      ? new IntersectionObserver((entries) => {
-          entries.forEach((en) => {
-            if (en.isIntersecting) {
-              decode(en.target);
-              scrambleObserver.unobserve(en.target);
-            }
-          });
-        }, { threshold: 0.4 })
-      : null;
-    scrambleEls.forEach((el) => { if (scrambleObserver) scrambleObserver.observe(el); else decode(el); });
+    titleEls.forEach((el) => { el.classList.add('titles-split'); wrapWords(el); });
+    // stagger index for the reveal
+    titleEls.forEach((el) => {
+      $$('.title-word', el).forEach((w, i) => w.style.setProperty('--wi', i));
+    });
   }
 
   /* ============================================================
@@ -768,6 +733,44 @@
   detailBackdrop.addEventListener('click', closeDetail);
 
   /* ============================================================
+     PARALLAX DEPTH  — process numbers + orbit tilt respond to scroll
+     (adds the 3D parallax sense described in the immersion guide)
+     ============================================================ */
+  const pxNums = $$('.process-item .process-num').map((el) => ({ el, top: 0, last: null, speed: 0.30 }));
+  const pxGuides = $('.orbit-guidelines');
+  const orbitTiltEl = $('.orbit-tilt');
+  let workTop = 0, workH = 0, lastOrbitTilt = null, lastGuideT = null;
+
+  function measureParallax() {
+    pxNums.forEach((o) => { o.top = o.el.getBoundingClientRect().top + onScroll(); });
+    const workEl = $('#work');
+    if (workEl) { const r = workEl.getBoundingClientRect(); workTop = r.top + onScroll(); workH = r.height; }
+  }
+  function updateParallax() {
+    if (reduced) return;
+    const mid = scrollY + window.innerHeight * 0.5;
+    // big ghost process numbers drift past at a different rate
+    pxNums.forEach((o) => {
+      const ty = clamp((o.top - mid) * o.speed, -90, 90);
+      const s = 'translate3d(0,' + ty.toFixed(1) + 'px,0)';
+      if (s !== o.last) { o.el.style.transform = s; o.last = s; }
+    });
+    // orbit tilts with scroll for added 3D depth
+    if (orbitTiltEl && orbitVisible) {
+      const oMid = workTop + workH / 2;
+      const adj = clamp((oMid - mid) * 0.0022, -5, 5);
+      const t = 'rotateX(' + (TILT + adj).toFixed(2) + 'deg)';
+      if (t !== lastOrbitTilt) { orbitTiltEl.style.transform = t; lastOrbitTilt = t; }
+    }
+    // orbit guide-lines drift slowly opposite to scroll
+    if (pxGuides) {
+      const g = clamp((workTop - mid) * 0.06, -40, 40);
+      const s = 'translate3d(0,' + g.toFixed(1) + 'px,0)';
+      if (s !== lastGuideT) { pxGuides.style.transform = s; lastGuideT = s; }
+    }
+  }
+
+  /* ============================================================
      MAIN rAF LOOP  (orbit + chrome)
      Pauses the orbit when scrolled far out of view (perf/battery).
      ============================================================ */
@@ -787,6 +790,7 @@
       const dt = clamp((now - last) / 1000, 0, 0.05);
       last = now;
       updateChrome();
+      updateParallax();
       if (orbitVisible) orbitLoop(dt); else orbit.angle += orbit.auto * dt;
     }
     requestAnimationFrame(loop);
@@ -1013,6 +1017,7 @@
      ============================================================ */
   function init() {
     measureDoc();
+    measureParallax();
     updateChrome();
     resizeOrbit();
     runPreloader();
@@ -1021,7 +1026,7 @@
 
   window.addEventListener('load', init);
   let rT;
-  window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { measureDoc(); resizeOrbit(); }, 200); });
+  window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { measureDoc(); measureParallax(); resizeOrbit(); }, 200); });
 
   $('#toTop').addEventListener('click', () => { scrollToY(0); });
 

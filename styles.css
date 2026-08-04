@@ -407,14 +407,14 @@ body.cursor-on .cursor{display:block}
 .nav-links{display:flex;gap:clamp(18px,3vw,40px)}
 .nav-links a{
   position:relative;font-size:12px;letter-spacing:.22em;color:var(--text-2);
-  padding:6px 0;transition:color .4s ease;
+  padding:6px 0;transition:color .4s ease, letter-spacing .5s var(--ease-out);
 }
 .nav-links a::after{
   content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;
   background:var(--text);transform:scaleX(0);transform-origin:right;
   transition:transform .5s var(--ease-out);
 }
-.nav-links a:hover{color:var(--text)}
+.nav-links a:hover{color:var(--text);letter-spacing:.32em}
 .nav-links a:hover::after{transform:scaleX(1);transform-origin:left}
 .nav-burger{display:none;flex-direction:column;gap:6px;padding:10px}
 .nav-burger span{width:24px;height:1px;background:var(--text);transition:transform .4s var(--ease-out), opacity .3s}
@@ -462,21 +462,61 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
 #top{scroll-margin-top:0}
 .hero{padding:0;min-height:100vh;display:flex;align-items:center}
 
+/* ============================================================
+   NOTCHED SECTION FRAMES
+   A thin bordered frame with cut corner "notches" around each
+   content section (Work, Process, Services, About, Contact).
+   ============================================================ */
+.notch{padding-top:clamp(96px,16vh,180px);padding-bottom:clamp(96px,16vh,180px)}
+.notch::before{
+  content:"";position:absolute;inset:26px;z-index:0;pointer-events:none;
+  border:1px solid var(--border-strong);
+  clip-path:polygon(0 24px,24px 0,calc(100% - 24px) 0,100% 24px,
+    100% calc(100% - 24px),calc(100% - 24px) 100%,24px 100%,0 calc(100% - 24px));
+  opacity:.55;transition:opacity .6s ease, border-color .6s ease;
+}
+.notch:hover::before{opacity:1;border-color:var(--text)}
+/* faint corner ticks on the notch */
+.notch::after{
+  content:"";position:absolute;inset:26px;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(45deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 6px) 0 0 / 6px 6px,
+    linear-gradient(-45deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 6px) 100% 0 / 6px 6px,
+    linear-gradient(135deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 6px) 0 100% / 6px 6px,
+    linear-gradient(225deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 6px) 100% 100% / 6px 6px;
+  background-repeat:no-repeat;
+  opacity:.25;transition:opacity .5s ease;
+}
+.notch:hover::after{opacity:.7}
+/* keep content above the frame */
+.notch > *{position:relative;z-index:1}
+
 .section-head{margin-bottom:clamp(50px,8vh,90px)}
 .section-index{font-size:11px;letter-spacing:.4em;color:var(--text-3);margin-bottom:18px;
   display:flex;align-items:center;gap:14px}
 .section-index::after{content:"";height:1px;width:44px;background:var(--border-strong)}
-.section-title{font-size:clamp(34px,6vw,76px);font-weight:600;line-height:.98;letter-spacing:-.02em;max-width:26ch}
+.section-title{font-size:clamp(34px,6vw,76px);font-weight:600;line-height:1.08;letter-spacing:-.02em;max-width:24ch}
 .section-title em{font-weight:300;color:var(--text-2)}
+/* word-by-word heading reveal */
+.section-title .title-word{display:inline-block;white-space:nowrap;
+  transform:translateY(.5em);opacity:0;filter:blur(6px);
+  transition:transform .9s var(--ease-out), opacity .9s var(--ease-out), filter .9s var(--ease-out);
+  transition-delay:calc(var(--wi,0) * 70ms + 100ms)}
+.section-head.in .title-word{transform:none;opacity:1;filter:none}
+.section-head.in .section-title em{color:var(--text-2)}
+/* section-title hover underline draw */
+.section-title{position:relative;width:max-content;max-width:100%;padding-bottom:.08em}
+.section-title::after{
+  content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;
+  background:linear-gradient(90deg,var(--text),transparent);
+  transform:scaleX(0);transform-origin:right;transition:transform .7s var(--ease-out)}
+.section-title:hover::after{transform:scaleX(1);transform-origin:left}
+
 .section-note{color:var(--text-2);max-width:46ch;margin-top:18px;font-size:15px}
 .section-head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:4px}
 .section-head-row .section-note{margin-top:0}
 .random-btn .random-icon{transition:transform .5s var(--spring)}
 .random-btn:hover .random-icon{transform:rotate(180deg)}
-/* scramble-decode headings */
-.scramble .scramble-char{display:inline-block;white-space:pre}
-.scramble .scramble-word{white-space:nowrap;display:inline-block}
-.scramble{will-change:contents}
 
 /* Reveal */
 [data-reveal]{opacity:0;transform:translateY(34px);filter:blur(4px);
@@ -748,7 +788,6 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
 }
 .process-item:hover .process-num{
   -webkit-text-stroke-color:var(--text);
-  transform:translateX(4px);
 }
 .process-body{z-index:1;padding-top:6px}
 .process-body h3{
@@ -983,7 +1022,7 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
   .menu{clip-path:none}
   .menu a{opacity:1 !important;transform:none !important;filter:none !important}
   .preloader{display:none !important}
-  .scramble .scramble-char{opacity:1 !important}
+  .section-title .title-word{opacity:1 !important;transform:none !important;filter:none !important}
   .status{display:none !important}
 }
 
