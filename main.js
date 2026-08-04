@@ -36,122 +36,113 @@
   }, { passive: true });
 
   /* ============================================================
-     CINEMATIC LOADER — a 5s "opening scene".
-     Phases: void → ink stroke → editorial grid → reveal →
-     living design → dissolve. Runs once per session.
+     CINEMATIC LOADER — a 5s luxury title sequence.
+     The wordmark is CONSTRUCTED from geometric line fragments:
+       idle → a 1px line cuts the darkness → the line scatters into
+       blueprint fragments → fragments assemble into SITE MANGO →
+       fine-tuning (guides slide away) → camera passes through.
+     Runs once per session.
      ============================================================ */
   const preloader = $('#preloader');
+
+  /* geometric alphabet: each glyph = line segments [x1,y1,x2,y2] */
+  const GLYPH = {
+    S:[[6,26,42,26],[42,26,42,52],[42,52,6,52],[6,52,6,78],[6,78,42,78]],
+    I:[[8,20,36,20],[22,20,22,96],[8,96,36,96]],
+    T:[[6,22,46,22],[26,22,26,96]],
+    E:[[40,22,6,22],[6,22,6,96],[6,96,40,96],[6,58,32,58]],
+    M:[[6,20,6,96],[6,20,26,50],[26,50,46,96],[46,96,46,20]],
+    A:[[6,96,26,20],[26,20,46,96],[14,70,38,70]],
+    N:[[6,20,6,96],[6,20,46,96],[46,96,46,20]],
+    G:[[40,20,6,20],[6,20,6,96],[6,96,40,96],[40,96,40,58],[40,58,24,58]],
+    O:[[6,20,40,20],[40,20,40,96],[40,96,6,96],[6,96,6,20]]
+  };
+  const ADV = { S:50, I:48, T:56, E:50, M:54, A:54, N:54, G:54, O:48 };
+
+  function buildSegments() {
+    const build = $('#ldBuild');
+    if (!build) return [];
+    const segs = [];
+    let ox = 10;
+    'SITE'.split('').forEach((ch) => { segs.push(...GLYPH[ch].map((s) => ({ x1: s[0] + ox, y1: s[1], x2: s[2] + ox, y2: s[3] }))); ox += ADV[ch]; });
+    ox += 60; // inter-word gap
+    'MANGO'.split('').forEach((ch) => { segs.push(...GLYPH[ch].map((s) => ({ x1: s[0] + ox, y1: s[1], x2: s[2] + ox, y2: s[3] }))); ox += ADV[ch]; });
+    const W = build.clientWidth || 900;
+    const scale = (W * 0.94) / ox;
+    const oy = 100 - 58 * scale;
+    const cx0 = (W - ox * scale) / 2;
+    return segs.map((s, i) => {
+      const el = document.createElement('span');
+      el.className = 'ld-seg';
+      const len = Math.hypot((s.x2 - s.x1) * scale, (s.y2 - s.y1) * scale);
+      const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1) * 180 / Math.PI;
+      const px = (s.x1 + s.x2) / 2 * scale + cx0;
+      const py = (s.y1 + s.y2) / 2 * scale + oy;
+      el.style.width = Math.max(len, 1) + 'px';
+      const fin = 'translate(' + (px - len / 2).toFixed(1) + 'px,' + py.toFixed(1) + 'px) rotate(' + ang.toFixed(2) + 'deg)';
+      // scattered blueprint position (structured, not random)
+      const col = (i % 9) - 4, row = Math.floor(i / 9) - 1;
+      const sx = px + col * 70 + (i % 3) * 12;
+      const sy = py + row * 60 + ((i * 7) % 5) * 8;
+      const sc = 'translate(' + (sx - len / 2).toFixed(1) + 'px,' + sy.toFixed(1) + 'px) rotate(' + (ang + (i % 2 ? -24 : 22)).toFixed(2) + 'deg)';
+      el._final = fin; el._scatter = sc;
+      el.style.transform = sc; el.style.opacity = '0.55';
+      build.appendChild(el);
+      return el;
+    });
+  }
+
   function runPreloader() {
     if (!preloader) return;
     document.body.classList.add('preloading');
     if (reduced) { preloader.remove(); document.body.classList.remove('preloading'); return; }
     let seen = false; try { seen = sessionStorage.getItem('sitemango-seen') === '1'; } catch (e) {}
     if (seen) { preloader.remove(); document.body.classList.remove('preloading'); return; }
-
     const el = preloader;
-    if (el._plStarted) return; // guard against double init
+    if (el._plStarted) return;
     el._plStarted = true;
-    const partsWrap = $('.pl-particles', el);
-    const grid = $('.pl-grid', el);
 
-    /* particle pool (DOM, GPU transforms) */
-    const pool = [];
-    for (let i = 0; i < 220; i++) {
-      const s = document.createElement('span');
-      s.className = 'pl-part';
-      s.style.opacity = '0';
-      partsWrap.appendChild(s);
-      pool.push({ el: s, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, active: false });
-    }
-    function spawn(o, x, y, vx, vy, r, life) {
-      o.active = true; o.x = x; o.y = y; o.vx = vx; o.vy = vy;
-      o.max = o.life = life;
-      o.el.style.width = o.el.style.height = r.toFixed(1) + 'px';
-      o.el.style.opacity = '1';
-    }
+    const segs = buildSegments();
+    const phases = ['ph-cut', 'ph-frag', 'ph-build', 'ph-fine', 'ph-pass'];
+    const T = { cut: 0.8, frag: 1.8, build: 2.8, fine: 3.8, pass: 4.8, end: 5.05 };
+    const t0 = performance.now();
+    let lastPhase = -1, running = true;
 
-    /* mouse parallax (spring-smoothed) */
+    /* mouse parallax (subtle) */
     let mx = 0, my = 0, gx = 0, gy = 0;
     if (finePointer) {
-      const onMove = (e) => {
+      document.addEventListener('mousemove', (e) => {
         mx = (e.clientX / window.innerWidth - 0.5) * 2;
         my = (e.clientY / window.innerHeight - 0.5) * 2;
-      };
-      document.addEventListener('mousemove', onMove, { passive: true });
-    }
-
-    const T = { dot: 0, ink: 0.6, grid: 1.5, reveal: 2.5, living: 3.8, dissolve: 4.8, end: 5.05 };
-    const t0 = performance.now();
-    let last = t0, lastPhase = -1, spawned = 0;
-    let running = true;
-    const cx = () => window.innerWidth / 2;
-    const cy = () => window.innerHeight / 2;
-
-    function emit(t) {
-      if (t >= T.dissolve) {
-        const target = Math.floor((t - T.dissolve) * 320);
-        while (spawned < target) {
-          const o = pool.find((p) => !p.active); if (!o) break;
-          spawn(o, cx() + (Math.random() * 180 - 90), cy() + (Math.random() * 60 - 30),
-            (Math.random() * 34 - 17), -(Math.random() * 100 + 40),
-            Math.random() * 2.2 + 1, Math.random() * 1.2 + 0.5);
-          spawned++;
-        }
-      } else if (t >= T.living) {
-        if (Math.random() < 0.35) {
-          const o = pool.find((p) => !p.active); if (!o) return;
-          spawn(o, cx() + (Math.random() * 140 - 70), cy() + (Math.random() * 30 - 15),
-            Math.random() * 12 - 6, -(Math.random() * 22 + 6),
-            Math.random() * 1.6 + 0.6, 1.3);
-        }
-      }
+      }, { passive: true });
     }
 
     function finish() {
       try { sessionStorage.setItem('sitemango-seen', '1'); } catch (e) {}
       document.body.classList.remove('preloading');
       el.classList.add('done');
-      setTimeout(() => { if (el.parentNode) el.remove(); }, 900);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 1000);
     }
 
     function frame(now) {
       if (!running) return;
       const t = (now - t0) / 1000;
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-
-      /* phase class */
-      const ph = t >= T.dissolve ? 'ph-dissolve'
-        : t >= T.living ? 'ph-living'
-        : t >= T.reveal ? 'ph-reveal'
-        : t >= T.grid ? 'ph-grid'
-        : t >= T.ink ? 'ph-ink'
-        : 'ph-void';
+      /* phase */
+      const ph = t >= T.pass ? 'ph-pass' : t >= T.fine ? 'ph-fine' : t >= T.build ? 'ph-build' : t >= T.frag ? 'ph-frag' : t >= T.cut ? 'ph-cut' : '';
       if (ph !== lastPhase) {
-        el.classList.remove('ph-void', 'ph-ink', 'ph-grid', 'ph-reveal', 'ph-living', 'ph-dissolve');
-        el.classList.add(ph);
+        phases.forEach((p) => el.classList.remove(p));
+        if (ph) el.classList.add(ph);
         lastPhase = ph;
-        if (ph === 'ph-dissolve') spawned = 0;
+        if (ph === 'ph-build') {
+          segs.forEach((s) => { s.style.transition = 'transform 1.15s cubic-bezier(.16,1.1,.3,1), opacity .8s ease'; s.style.transform = s._final; s.style.opacity = '1'; });
+        }
       }
-
-      /* grid parallax */
-      gx += (mx * 12 - gx) * 0.07;
-      gy += (my * 8 - gy) * 0.07;
-      if (grid) grid.style.transform = 'translate3d(' + gx.toFixed(2) + 'px,' + gy.toFixed(2) + 'px,0)';
-
-      /* emit + step particles */
-      emit(t);
-      for (let i = 0; i < pool.length; i++) {
-        const o = pool[i];
-        if (!o.active) continue;
-        o.x += o.vx * dt;
-        o.y += o.vy * dt;
-        o.life -= dt;
-        if (o.life <= 0 || o.y < -20) { o.active = false; o.el.style.opacity = '0'; continue; }
-        o.el.style.opacity = Math.min(1, (o.life / o.max) * 1.6).toFixed(2);
-        o.el.style.transform = 'translate3d(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px,0)';
+      /* subtle grid parallax while assembled (applied to the guides) */
+      gx += (mx * 10 - gx) * 0.06; gy += (my * 6 - gy) * 0.06;
+      if (ph === 'ph-frag' || ph === 'ph-build' || ph === 'ph-fine') {
+        const gd = el.querySelector('.ld-guides');
+        if (gd) gd.style.transform = 'translate3d(' + gx.toFixed(2) + 'px,' + gy.toFixed(2) + 'px,0)';
       }
-
       if (t >= T.end) { finish(); running = false; return; }
       requestAnimationFrame(frame);
     }
@@ -756,7 +747,7 @@
     // hefty-but-minimal motion blur driven by angular speed.
     // Quantized + cached so the filter is only written when it changes.
     const speed = Math.abs(orbit.vel) + (orbit.drag ? 8 : 0);
-    const blur = reduced ? 0 : clamp(speed * 0.3, 0, 7);
+    const blur = reduced ? 0 : clamp(speed * 0.36, 0, 11);
 
     items.forEach((it) => {
       const effDeg = orbit.angle + it.base;
@@ -1112,8 +1103,10 @@
       if (workEl && onScroll() < workEl.offsetTop - window.innerHeight) {
         scrollToY(workEl.offsetTop - 60);
       }
-      // spin impulse: throw the orbit and spring-align the chosen card
-      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 22);
+      // dramatic spin: throw the orbit fast (heavy motion blur) and
+      // spring-align the chosen card to the front
+      orbit.focusTarget = null;
+      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (34 + Math.random() * 26);
       alignItem(ri);
       // open the random sample in a new tab
       openExternal(PROJECTS[ri].url);

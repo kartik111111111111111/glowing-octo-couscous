@@ -26,41 +26,18 @@
   </defs>
 </svg>
 
-<!-- ============ CINEMATIC LOADER (5s short film) ============ -->
+<!-- ============ CINEMATIC LOADER (5s luxury title sequence) ============ -->
 <div class="preloader" id="preloader" aria-hidden="true">
-  <div class="pl-scene">
-    <!-- The Void dot -->
-    <div class="pl-dot"></div>
-    <!-- Ink stroke (SVG, draws outward from center) -->
-    <svg class="pl-ink" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true">
-      <path class="pl-ink-l" d="M500,2 Q250,1 0,2"></path>
-      <path class="pl-ink-r" d="M500,2 Q750,3 1000,2"></path>
-      <circle class="pl-ink-particle" cx="180" cy="1.5" r="1.1"></circle>
-      <circle class="pl-ink-particle" cx="700" cy="2.6" r="0.8"></circle>
-      <circle class="pl-ink-particle" cx="330" cy="3" r="0.7"></circle>
-    </svg>
-    <!-- Editorial grid -->
-    <svg class="pl-grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="22" y1="0" x2="22" y2="100"></line>
-      <line x1="47" y1="0" x2="47" y2="100"></line>
-      <line x1="76" y1="0" x2="76" y2="100"></line>
-      <line x1="0" y1="18" x2="100" y2="18"></line>
-      <line x1="0" y1="48" x2="100" y2="48"></line>
-      <line x1="0" y1="79" x2="100" y2="79"></line>
-    </svg>
-    <!-- fleeting editorial fragments -->
-    <div class="pl-words">
-      <span>DETAIL</span><span>CRAFT</span><span>FORM</span><span>MOTION</span><span>PRECISION</span>
-    </div>
-    <!-- the reveal -->
-    <div class="pl-logo">
-      <span class="pl-site">SITE</span>
-      <span class="pl-mango">MANGO</span>
-      <div class="pl-tag">Crafting digital experiences.</div>
-      <div class="pl-scanline"></div>
-    </div>
+  <div class="ld-scene">
+    <div class="ld-line"></div>
+    <div class="ld-build" id="ldBuild"></div>
   </div>
-  <div class="pl-particles" aria-hidden="true"></div>
+  <div class="ld-guides" aria-hidden="true">
+    <span class="ld-g ld-g-a"></span>
+    <span class="ld-g ld-g-b"></span>
+    <span class="ld-g ld-g-c"></span>
+    <span class="ld-g ld-g-d"></span>
+  </div>
 </div>
 
 <!-- ============ BACKGROUND LAYERS ============ -->

@@ -14,12 +14,14 @@ Open `index.html` in a browser. That's it.
   fixed-layer tricks, so navigation always works on every browser and device.
 - **Custom cursor** — dot + trailing ring with a morphing contextual label and a
   click "shockwave" that bursts outward on press.
-- **Cinematic loader** — a 5-second, strictly black-and-white "opening scene":
-  the void → a hand-drawn ink stroke → an editorial grid with fleeting word
-  fragments → the SITE MANGO reveal → living design (scan line, micro glyphs,
-  detaching particles) → a dissolve into rising particles that hand off to the
-  hero. Uses spring easing, mouse parallax, 60fps GPU transforms, skips on repeat
-  visits (sessionStorage), and respects `prefers-reduced-motion`.
+- **Cinematic loader** — a 5-second luxury title sequence (Denis Villeneuve /
+  Swiss-editorial feel), strictly B&W: ~1s of pure black → a 1px line cuts the
+  darkness while the camera eases in → the line scatters into dozens of geometric
+  blueprint fragments → the fragments assemble into **SITE MANGO**, built from
+  geometry (never faded in) → construction guides slide away during fine-tuning →
+  the camera passes straight through the wordmark into the hero. Spring easing,
+  mouse parallax, 60fps GPU transforms, skips on repeat visits (sessionStorage),
+  respects `prefers-reduced-motion`.
 - **Word-by-word heading reveal** — section titles slide and blur in word-by-word.
 - **Hero 3D tilt** — the hero follows the cursor with spring-parallax on desktop.
 - **Scroll-velocity meter** — a fixed mono "VELOCITY" readout reacts to scroll speed.
