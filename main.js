@@ -36,29 +36,126 @@
   }, { passive: true });
 
   /* ============================================================
-     PRELOADER  — cinematic boot + counter
+     CINEMATIC LOADER — a 5s "opening scene".
+     Phases: void → ink stroke → editorial grid → reveal →
+     living design → dissolve. Runs once per session.
      ============================================================ */
   const preloader = $('#preloader');
-  const preCount = $('#preloaderCount');
-  const preBar = $('#preloaderBar');
   function runPreloader() {
-    if (!preloader || reduced) { if (preloader) preloader.remove(); return; }
-    const dur = 1500, t0 = performance.now();
+    if (!preloader) return;
     document.body.classList.add('preloading');
-    (function step(now) {
-      const t = clamp((now - t0) / dur, 0, 1);
-      const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
-      const val = Math.round(eased * 100);
-      if (preCount) preCount.textContent = val;
-      if (preBar) preBar.style.width = val + '%';
-      if (t < 1) { requestAnimationFrame(step); return; }
-      // reveal
-      setTimeout(() => {
-        preloader.classList.add('done');
-        document.body.classList.remove('preloading');
-        setTimeout(() => { if (preloader.parentNode) preloader.remove(); }, 850);
-      }, 150);
-    })(t0);
+    if (reduced) { preloader.remove(); document.body.classList.remove('preloading'); return; }
+    let seen = false; try { seen = sessionStorage.getItem('sitemango-seen') === '1'; } catch (e) {}
+    if (seen) { preloader.remove(); document.body.classList.remove('preloading'); return; }
+
+    const el = preloader;
+    if (el._plStarted) return; // guard against double init
+    el._plStarted = true;
+    const partsWrap = $('.pl-particles', el);
+    const grid = $('.pl-grid', el);
+
+    /* particle pool (DOM, GPU transforms) */
+    const pool = [];
+    for (let i = 0; i < 220; i++) {
+      const s = document.createElement('span');
+      s.className = 'pl-part';
+      s.style.opacity = '0';
+      partsWrap.appendChild(s);
+      pool.push({ el: s, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, active: false });
+    }
+    function spawn(o, x, y, vx, vy, r, life) {
+      o.active = true; o.x = x; o.y = y; o.vx = vx; o.vy = vy;
+      o.max = o.life = life;
+      o.el.style.width = o.el.style.height = r.toFixed(1) + 'px';
+      o.el.style.opacity = '1';
+    }
+
+    /* mouse parallax (spring-smoothed) */
+    let mx = 0, my = 0, gx = 0, gy = 0;
+    if (finePointer) {
+      const onMove = (e) => {
+        mx = (e.clientX / window.innerWidth - 0.5) * 2;
+        my = (e.clientY / window.innerHeight - 0.5) * 2;
+      };
+      document.addEventListener('mousemove', onMove, { passive: true });
+    }
+
+    const T = { dot: 0, ink: 0.6, grid: 1.5, reveal: 2.5, living: 3.8, dissolve: 4.8, end: 5.05 };
+    const t0 = performance.now();
+    let last = t0, lastPhase = -1, spawned = 0;
+    let running = true;
+    const cx = () => window.innerWidth / 2;
+    const cy = () => window.innerHeight / 2;
+
+    function emit(t) {
+      if (t >= T.dissolve) {
+        const target = Math.floor((t - T.dissolve) * 320);
+        while (spawned < target) {
+          const o = pool.find((p) => !p.active); if (!o) break;
+          spawn(o, cx() + (Math.random() * 180 - 90), cy() + (Math.random() * 60 - 30),
+            (Math.random() * 34 - 17), -(Math.random() * 100 + 40),
+            Math.random() * 2.2 + 1, Math.random() * 1.2 + 0.5);
+          spawned++;
+        }
+      } else if (t >= T.living) {
+        if (Math.random() < 0.35) {
+          const o = pool.find((p) => !p.active); if (!o) return;
+          spawn(o, cx() + (Math.random() * 140 - 70), cy() + (Math.random() * 30 - 15),
+            Math.random() * 12 - 6, -(Math.random() * 22 + 6),
+            Math.random() * 1.6 + 0.6, 1.3);
+        }
+      }
+    }
+
+    function finish() {
+      try { sessionStorage.setItem('sitemango-seen', '1'); } catch (e) {}
+      document.body.classList.remove('preloading');
+      el.classList.add('done');
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 900);
+    }
+
+    function frame(now) {
+      if (!running) return;
+      const t = (now - t0) / 1000;
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+
+      /* phase class */
+      const ph = t >= T.dissolve ? 'ph-dissolve'
+        : t >= T.living ? 'ph-living'
+        : t >= T.reveal ? 'ph-reveal'
+        : t >= T.grid ? 'ph-grid'
+        : t >= T.ink ? 'ph-ink'
+        : 'ph-void';
+      if (ph !== lastPhase) {
+        el.classList.remove('ph-void', 'ph-ink', 'ph-grid', 'ph-reveal', 'ph-living', 'ph-dissolve');
+        el.classList.add(ph);
+        lastPhase = ph;
+        if (ph === 'ph-dissolve') spawned = 0;
+      }
+
+      /* grid parallax */
+      gx += (mx * 12 - gx) * 0.07;
+      gy += (my * 8 - gy) * 0.07;
+      if (grid) grid.style.transform = 'translate3d(' + gx.toFixed(2) + 'px,' + gy.toFixed(2) + 'px,0)';
+
+      /* emit + step particles */
+      emit(t);
+      for (let i = 0; i < pool.length; i++) {
+        const o = pool[i];
+        if (!o.active) continue;
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+        o.life -= dt;
+        if (o.life <= 0 || o.y < -20) { o.active = false; o.el.style.opacity = '0'; continue; }
+        o.el.style.opacity = Math.min(1, (o.life / o.max) * 1.6).toFixed(2);
+        o.el.style.transform = 'translate3d(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px,0)';
+      }
+
+      if (t >= T.end) { finish(); running = false; return; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   }
 
   /* ============================================================

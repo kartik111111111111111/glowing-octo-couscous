@@ -52,7 +52,7 @@
 :root[data-theme="light"] .palette-box{background:rgba(244,244,241,.97)}
 :root[data-theme="light"] .palette{background:rgba(244,244,241,.4)}
 :root[data-theme="light"] .toast{background:rgba(240,240,238,.95)}
-:root[data-theme="light"] .preloader{background:var(--bg)}
+:root[data-theme="light"] .preloader{background:#000;color:#fff}
 :root[data-theme="light"] .browser{background:linear-gradient(160deg,#f0f0ee,#e4e4e1)}
 :root[data-theme="light"] .browser-bar{background:rgba(0,0,0,.02)}
 :root[data-theme="light"] .browser-dots i{background:#d0d0cc}
@@ -126,29 +126,119 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 em{font-style:normal}
 
 /* ============================================================
-   PRELOADER  — cinematic boot sequence
+   CINEMATIC LOADER  — a 5s "opening scene", strictly B&W.
+   Phases driven by .ph-* classes added by JS timeline.
    ============================================================ */
+body.preloading{overflow:hidden}
 .preloader{
-  position:fixed;inset:0;z-index:11000;background:var(--bg);
-  display:grid;place-items:center;transition:transform .8s var(--ease-out);
-  will-change:transform;
+  position:fixed;inset:0;z-index:12000;background:#000;color:#fff;overflow:hidden;
+  font-family:'Space Grotesk',system-ui,sans-serif;
+  cursor:none;
+  opacity:1;transition:opacity .8s ease, visibility 0s linear .8s;
+  will-change:opacity;
 }
-.preloader.done{transform:translateY(-100%)}
-.preloader-inner{width:min(420px,80vw);text-align:center}
-.preloader-brand{
-  font-size:clamp(20px,4vw,30px);letter-spacing:.22em;font-weight:400;
-  display:flex;align-items:baseline;justify-content:center;gap:.5em;margin-bottom:6vh;
-  opacity:0;animation:preBrand 1s var(--ease-out) forwards;
+body.cursor-on .preloader{cursor:none}
+.preloader.done{opacity:0;visibility:hidden;pointer-events:none}
+.pl-scene{position:absolute;inset:0;overflow:hidden}
+.pl-dot,.pl-logo,.pl-words{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+/* ---------- THE VOID ---------- */
+.pl-dot{width:5px;height:5px;border-radius:50%;background:#fff;
+  opacity:0;transform:translate(-50%,-50%) scale(0)}
+.preloader.ph-void .pl-dot{animation:plBreathe .55s cubic-bezier(.34,1.3,.64,1) .12s forwards}
+@keyframes plBreathe{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(0)}
+  55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
 }
-.preloader-brand strong{font-weight:700;letter-spacing:.16em}
-.preloader-brand span{color:var(--text-2);font-weight:400}
-.preloader-row{display:flex;align-items:center;gap:16px;opacity:0;animation:preBrand 1s var(--ease-out) .2s forwards}
-.preloader-bar{flex:1;height:1px;background:var(--border);overflow:hidden}
-.preloader-bar span{display:block;height:100%;width:0;background:var(--text)}
-.preloader-count{font-family:'SF Mono',ui-monospace,Consolas,monospace;font-size:12px;letter-spacing:.2em;color:var(--text-2);min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
-.preloader-count em{color:var(--text-3);font-style:normal}
-.preloader-tag{margin-top:5vh;font-size:9px;letter-spacing:.4em;color:var(--text-3);text-transform:uppercase;opacity:0;animation:preBrand 1s var(--ease-out) .4s forwards}
-@keyframes preBrand{to{opacity:1}}
+
+/* ---------- THE INK STROKE ---------- */
+.pl-ink{position:absolute;left:0;right:0;top:50%;width:100%;height:4px;transform:translateY(-50%);
+  overflow:visible;opacity:0}
+.pl-ink path{fill:none;stroke:#fff;stroke-width:1;stroke-linecap:round}
+.pl-ink-l{stroke-dasharray:500;stroke-dashoffset:500}
+.pl-ink-r{stroke-dasharray:500;stroke-dashoffset:500}
+.pl-ink-particle{fill:#fff;opacity:0}
+.preloader.ph-ink .pl-ink{opacity:1}
+.preloader.ph-ink .pl-ink-l{animation:plDraw .5s cubic-bezier(.22,1,.36,1) forwards}
+.preloader.ph-ink .pl-ink-r{animation:plDraw .5s cubic-bezier(.22,1,.36,1) .12s forwards}
+@keyframes plDraw{to{stroke-dashoffset:0}}
+.preloader.ph-ink .pl-ink-particle:nth-of-type(1){animation:plInkPart 1.6s ease-out .5s forwards}
+.preloader.ph-ink .pl-ink-particle:nth-of-type(2){animation:plInkPart 1.4s ease-out .7s forwards}
+.preloader.ph-ink .pl-ink-particle:nth-of-type(3){animation:plInkPart 1.8s ease-out .6s forwards}
+@keyframes plInkPart{
+  0%{opacity:0;transform:translateY(0)}
+  20%{opacity:.8}
+  100%{opacity:0;transform:translateY(-26px)}
+}
+
+/* ---------- EDITORIAL CONSTRUCTION ---------- */
+.pl-grid{position:absolute;inset:0;width:100%;height:100%;opacity:0;
+  will-change:transform,opacity}
+.pl-grid line{stroke:#fff;stroke-width:.5;opacity:0}
+.preloader.ph-grid .pl-grid{opacity:1}
+.preloader.ph-grid .pl-grid line{animation:plGridLine 1s cubic-bezier(.22,1,.36,1) forwards}
+.pl-grid line:nth-child(1){animation-delay:.05s}
+.pl-grid line:nth-child(2){animation-delay:.18s}
+.pl-grid line:nth-child(3){animation-delay:.31s}
+.pl-grid line:nth-child(4){animation-delay:.12s}
+.pl-grid line:nth-child(5){animation-delay:.25s}
+.pl-grid line:nth-child(6){animation-delay:.38s}
+@keyframes plGridLine{0%{opacity:0}15%{opacity:.5}100%{opacity:.7}}
+/* grid collapses to center in reveal */
+.preloader.ph-reveal .pl-grid{transition:transform .9s cubic-bezier(.6,.05,.3,1), opacity .9s ease;transform:scale(.04);opacity:0}
+.pl-words{opacity:0}
+.preloader.ph-grid .pl-words span{animation:plWord .8s ease forwards;opacity:0}
+.pl-words span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;
+  font-size:clamp(20px,3vw,34px);font-weight:300;letter-spacing:.6em;color:#fff}
+.pl-words span:nth-child(1){transform:translate(-50%,-230%)}
+.pl-words span:nth-child(2){transform:translate(-50%,120%)}
+.pl-words span:nth-child(3){transform:translate(-50%,-80%) translateX(-14vw)}
+.pl-words span:nth-child(4){transform:translate(-50%,60%) translateX(16vw)}
+.pl-words span:nth-child(5){transform:translate(-50%,220%) translateX(-10vw)}
+.pl-words span:nth-child(1){animation-delay:.1s}
+.pl-words span:nth-child(2){animation-delay:.3s}
+.pl-words span:nth-child(3){animation-delay:.5s}
+.pl-words span:nth-child(4){animation-delay:.7s}
+.pl-words span:nth-child(5){animation-delay:.9s}
+@keyframes plWord{
+  0%{opacity:0}
+  40%{opacity:.18}
+  100%{opacity:0}
+}
+
+/* ---------- THE REVEAL ---------- */
+.pl-logo{text-align:center;opacity:0;will-change:transform,opacity}
+.pl-site,.pl-mango{display:block;font-size:clamp(34px,7vw,72px);font-weight:300;
+  letter-spacing:.42em;line-height:1;text-indent:.42em;color:#fff}
+.pl-mango{font-weight:400;letter-spacing:.46em;text-indent:.46em}
+.pl-tag{margin-top:clamp(14px,2vh,22px);font-size:clamp(10px,1.2vw,12px);font-weight:300;
+  letter-spacing:.5em;text-transform:uppercase;color:rgba(255,255,255,.55);opacity:0}
+.preloader.ph-reveal .pl-logo{animation:plLogoIn 1s cubic-bezier(.22,1.1,.36,1) forwards}
+.preloader.ph-reveal .pl-tag{animation:plTagUp .8s cubic-bezier(.22,1.2,.36,1) .35s forwards}
+@keyframes plLogoIn{
+  0%{opacity:0;transform:translate(-50%,-50%) translateY(22px) scale(.985)}
+  100%{opacity:1;transform:translate(-50%,-50%) translateY(0) scale(1)}
+}
+@keyframes plTagUp{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+
+/* ---------- LIVING DESIGN ---------- */
+.pl-scanline{position:absolute;left:8%;right:8%;top:50%;height:1px;background:#fff;
+  opacity:0;mix-blend-mode:overlay}
+.preloader.ph-living .pl-scanline{animation:plScan 1.4s cubic-bezier(.4,0,.2,1) .2s infinite}
+@keyframes plScan{0%{transform:translateY(-34px)}50%{transform:translateY(34px)}100%{transform:translateY(-34px)}}
+.preloader.ph-living .pl-site{animation:plMicro .6s ease-in-out .1s infinite alternate}
+.preloader.ph-living .pl-mango{animation:plMicro2 .7s ease-in-out .25s infinite alternate}
+@keyframes plMicro{from{transform:translateX(0)}to{transform:translateX(.5px)}}
+@keyframes plMicro2{from{transform:translateY(0)}to{transform:translateY(.4px)}}
+
+/* ---------- DISSOLVE ---------- */
+.preloader.ph-dissolve .pl-logo{transition:opacity .5s ease;opacity:0}
+.preloader.ph-dissolve .pl-scene{opacity:0;transition:opacity .6s ease}
+
+/* ---------- PARTICLES ---------- */
+.pl-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pl-part{position:absolute;border-radius:50%;background:#fff;will-change:transform,opacity}
 
 ::selection{background:rgba(245,245,242,.9);color:#090909}
 

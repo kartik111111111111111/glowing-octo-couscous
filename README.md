@@ -14,18 +14,21 @@ Open `index.html` in a browser. That's it.
   fixed-layer tricks, so navigation always works on every browser and device.
 - **Custom cursor** — dot + trailing ring with a morphing contextual label and a
   click "shockwave" that bursts outward on press.
-- **Cinematic preloader** — a SITE MANGO boot sequence with a 0→100 counter and a
-  curtain wipe reveal.
-- **Scramble-decode headings** — section titles decode from glyphs into their final
-  text as they scroll into view.
+- **Cinematic loader** — a 5-second, strictly black-and-white "opening scene":
+  the void → a hand-drawn ink stroke → an editorial grid with fleeting word
+  fragments → the SITE MANGO reveal → living design (scan line, micro glyphs,
+  detaching particles) → a dissolve into rising particles that hand off to the
+  hero. Uses spring easing, mouse parallax, 60fps GPU transforms, skips on repeat
+  visits (sessionStorage), and respects `prefers-reduced-motion`.
+- **Word-by-word heading reveal** — section titles slide and blur in word-by-word.
 - **Hero 3D tilt** — the hero follows the cursor with spring-parallax on desktop.
 - **Scroll-velocity meter** — a fixed mono "VELOCITY" readout reacts to scroll speed.
 - **Grid-reveal light** — a sharp light following the cursor exposes the background
   grid.
 - **Command palette** — press `Ctrl/Cmd+K` for a searchable overlay to jump to any
   section, open any project, or run quick actions (back to top, copy email).
-- **Live project preview** — each case-study panel embeds a lazy-loaded iframe of
-  the actual sample site plus a full-screen link.
+- **Project preview tile** — each case study shows a clean click-to-open tile that
+  opens the live sample site in a new tab (no heavy iframe or images).
 - **Scroll-spy section map** — clickable dots on the right edge track and jump to
   the active section.
 - **Keyboard shortcuts** — `1`–`6` jump straight to each section.
@@ -34,7 +37,7 @@ Open `index.html` in a browser. That's it.
 - **Random work** — a "Random work" button throws a spin impulse into the orbit,
   aligns a random project, and opens it in a new tab.
 - **Typewriter hero** — "WE BUILD ____" cycles through words with a blinking caret.
-- **Orbital portfolio** — 12 projects on a 25°-tilted, continuously rotating 3D
+- **Orbital portfolio** — 5 projects on a 25°-tilted, continuously rotating 3D
   gallery. Scroll to speed it, drag to steer, click to bring a project to the camera
   and open its case study (with highlights and category).
 - **Animated counters** — stats count up from 0 to their target when scrolled into view.
