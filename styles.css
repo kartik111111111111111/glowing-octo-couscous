@@ -259,6 +259,10 @@ body.cursor-on .cursor{display:block}
   position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;
   background:var(--text);transition:opacity .3s ease;
 }
+.cursor-trail{
+  position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;
+  background:var(--text);opacity:.22;filter:blur(1px);will-change:transform;
+}
 .cursor-ring{
   position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;
   border:1px solid var(--border-strong);
@@ -461,6 +465,22 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
   scroll-margin-top:70px}
 #top{scroll-margin-top:0}
 .hero{padding:0;min-height:100vh;display:flex;align-items:center}
+
+/* ============================================================
+   EDITORIAL MARQUEE  — infinite horizontal scroll strip
+   ============================================================ */
+.marquee{position:relative;z-index:1;overflow:hidden;padding:22px 0;border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);user-select:none}
+.marquee-track{display:flex;align-items:center;gap:2.5rem;white-space:nowrap;width:max-content;
+  animation:marquee 26s linear infinite;will-change:transform}
+.marquee--light .marquee-track{animation-direction:reverse;animation-duration:22s}
+.marquee-track span{font-size:clamp(28px,4.5vw,54px);font-weight:600;letter-spacing:-.02em;text-transform:uppercase;
+  color:transparent;-webkit-text-stroke:1px rgba(245,245,242,.25);line-height:1}
+.marquee-track .marquee-star{font-size:clamp(16px,2vw,22px);color:var(--text-3);-webkit-text-stroke:0;transform:translateY(-2px)}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes marquee{to{transform:translateX(-50%)}}
+:root[data-theme="light"] .marquee-track span{-webkit-text-stroke:1px rgba(10,10,10,.3)}
+:root[data-theme="light"] .marquee-track .marquee-star{color:var(--text-3)}
 
 /* ============================================================
    NOTCHED SECTION FRAMES
@@ -1024,6 +1044,8 @@ section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-
   .preloader{display:none !important}
   .section-title .title-word{opacity:1 !important;transform:none !important;filter:none !important}
   .status{display:none !important}
+  .marquee-track{animation:none}
+  .cursor-trail{display:none}
 }
 
 /* ============================================================

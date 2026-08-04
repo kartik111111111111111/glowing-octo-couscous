@@ -86,6 +86,7 @@
      ============================================================ */
   const cursorEl = $('#cursor');
   const cursorDot = $('.cursor-dot', cursorEl);
+  const cursorTrail = $('.cursor-trail', cursorEl);
   const cursorRing = $('.cursor-ring', cursorEl);
   const cursorLabel = $('#cursorLabel');
   const WORDLIST = ['BUILD','EXPLORE','SCROLL','VIEW','CREATE','OPEN','HELLO','DESIGN','MOVE','CLICK'];
@@ -93,6 +94,7 @@
 
   let mx = -100, my = -100;      // exact pointer
   let rx = -100, ry = -100;      // smoothed ring
+  let tx = -100, ty = -100;      // trailing dot
   let labelWord = 0;
 
   if (finePointer && !reduced) {
@@ -122,6 +124,8 @@
       cursorDot.style.transform = `translate3d(${mx}px,${my}px,0)`;
       rx = lerp(rx, mx, 0.2); ry = lerp(ry, my, 0.2);
       cursorRing.style.transform = `translate3d(${rx}px,${ry}px,0)`;
+      tx = lerp(tx, mx, 0.10); ty = lerp(ty, my, 0.10); // liquid trail lags more
+      if (cursorTrail) cursorTrail.style.transform = `translate3d(${tx}px,${ty}px,0)`;
       requestAnimationFrame(cursorLoop);
     })();
 
@@ -737,12 +741,14 @@
      (adds the 3D parallax sense described in the immersion guide)
      ============================================================ */
   const pxNums = $$('.process-item .process-num').map((el) => ({ el, top: 0, last: null, speed: 0.30 }));
+  const pxIdxs = $$('.section-index').map((el) => ({ el, top: 0, last: null, speed: 0.14 }));
   const pxGuides = $('.orbit-guidelines');
   const orbitTiltEl = $('.orbit-tilt');
   let workTop = 0, workH = 0, lastOrbitTilt = null, lastGuideT = null;
 
   function measureParallax() {
     pxNums.forEach((o) => { o.top = o.el.getBoundingClientRect().top + onScroll(); });
+    pxIdxs.forEach((o) => { o.top = o.el.getBoundingClientRect().top + onScroll(); });
     const workEl = $('#work');
     if (workEl) { const r = workEl.getBoundingClientRect(); workTop = r.top + onScroll(); workH = r.height; }
   }
@@ -753,6 +759,12 @@
     pxNums.forEach((o) => {
       const ty = clamp((o.top - mid) * o.speed, -90, 90);
       const s = 'translate3d(0,' + ty.toFixed(1) + 'px,0)';
+      if (s !== o.last) { o.el.style.transform = s; o.last = s; }
+    });
+    // section-index labels drift more subtly for layered depth
+    pxIdxs.forEach((o) => {
+      const ty = clamp((o.top - mid) * o.speed, -24, 24);
+      const s = 'translate3d(' + (ty * 0.4).toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0)';
       if (s !== o.last) { o.el.style.transform = s; o.last = s; }
     });
     // orbit tilts with scroll for added 3D depth
