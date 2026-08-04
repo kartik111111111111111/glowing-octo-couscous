@@ -96,8 +96,6 @@
     if (!preloader) return;
     document.body.classList.add('preloading');
     if (reduced) { preloader.remove(); document.body.classList.remove('preloading'); return; }
-    let seen = false; try { seen = sessionStorage.getItem('sitemango-seen') === '1'; } catch (e) {}
-    if (seen) { preloader.remove(); document.body.classList.remove('preloading'); return; }
     const el = preloader;
     if (el._plStarted) return;
     el._plStarted = true;
@@ -108,17 +106,7 @@
     const t0 = performance.now();
     let lastPhase = -1, running = true;
 
-    /* mouse parallax (subtle) */
-    let mx = 0, my = 0, gx = 0, gy = 0;
-    if (finePointer) {
-      document.addEventListener('mousemove', (e) => {
-        mx = (e.clientX / window.innerWidth - 0.5) * 2;
-        my = (e.clientY / window.innerHeight - 0.5) * 2;
-      }, { passive: true });
-    }
-
     function finish() {
-      try { sessionStorage.setItem('sitemango-seen', '1'); } catch (e) {}
       document.body.classList.remove('preloading');
       el.classList.add('done');
       setTimeout(() => { if (el.parentNode) el.remove(); }, 1000);
@@ -136,12 +124,6 @@
         if (ph === 'ph-build') {
           segs.forEach((s) => { s.style.transition = 'transform 1.15s cubic-bezier(.16,1.1,.3,1), opacity .8s ease'; s.style.transform = s._final; s.style.opacity = '1'; });
         }
-      }
-      /* subtle grid parallax while assembled (applied to the guides) */
-      gx += (mx * 10 - gx) * 0.06; gy += (my * 6 - gy) * 0.06;
-      if (ph === 'ph-frag' || ph === 'ph-build' || ph === 'ph-fine') {
-        const gd = el.querySelector('.ld-guides');
-        if (gd) gd.style.transform = 'translate3d(' + gx.toFixed(2) + 'px,' + gy.toFixed(2) + 'px,0)';
       }
       if (t >= T.end) { finish(); running = false; return; }
       requestAnimationFrame(frame);
@@ -529,7 +511,7 @@
     try { window.scrollTo({ top: Math.max(0, y), behavior: reduced ? 'auto' : behavior }); }
     catch (e) { window.scrollTo(0, Math.max(0, y)); }
   }
-  function goTo(selector, offset = 70) {
+  function goTo(selector, offset = 0) {
     const el = $(selector);
     if (!el) return;
     const y = onScroll() + el.getBoundingClientRect().top - offset;
@@ -1006,7 +988,7 @@
     ].map((s) => ({ ...s, search: s.label.toLowerCase() }));
     const projs = PROJECTS.map((p, i) => ({
       label: p.name, hint: 'project', search: p.name.toLowerCase() + ' ' + p.category.toLowerCase(),
-      go: () => { scrollToY(Math.max(0, (onScroll() + $('#work').getBoundingClientRect().top - 70))); setTimeout(() => { alignItem(i); openDetail(i); }, 500); }
+      go: () => { scrollToY(Math.max(0, (onScroll() + $('#work').getBoundingClientRect().top))); setTimeout(() => { alignItem(i); openDetail(i); }, 500); }
     }));
     return [
       ...secs,
@@ -1077,16 +1059,9 @@
     toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
-  /* robust open-external: real anchor click beats window.open for popup
-     blockers; robust against popup-blocking contexts */
+  /* open a URL in a new tab directly within the user-gesture handler */
   function openExternal(url) {
-    const a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { if (a.parentNode) a.remove(); }, 300);
+    window.open(url, '_blank');
   }
 
   /* ============================================================
@@ -1096,19 +1071,13 @@
   if (randomBtn) {
     randomBtn.addEventListener('click', (e) => {
       if (!PROJECTS.length) return;
-      e.preventDefault();
       const ri = (Math.random() * PROJECTS.length) | 0;
-      // ensure the orbit section is visible so the user sees the spin
-      const workEl = $('#work');
-      if (workEl && onScroll() < workEl.offsetTop - window.innerHeight) {
-        scrollToY(workEl.offsetTop - 60);
-      }
       // dramatic spin: throw the orbit fast (heavy motion blur) and
       // spring-align the chosen card to the front
       orbit.focusTarget = null;
-      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (34 + Math.random() * 26);
+      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (36 + Math.random() * 28);
       alignItem(ri);
-      // open the random sample in a new tab
+      // open the random sample in a new tab (within this user gesture)
       openExternal(PROJECTS[ri].url);
       if (typeof toast === 'function') toast('Opening ' + PROJECTS[ri].name);
     });

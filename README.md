@@ -8,19 +8,18 @@ build step, no framework, no heavy WebGL.
 
 Open `index.html` in a browser. That's it.
 
-- **Scroll** — reliable native scrolling with cinematic scroll-linked effects:
-  the orbit accelerates as you scroll, the hero parallaxes, and sections reveal
-  on entry. Smooth anchor navigation via `scroll-behavior`. No fragile
-  fixed-layer tricks, so navigation always works on every browser and device.
+- **Scroll** — **scroll-snap** forces each section to land fully visible (no
+  partial sections from partial scrolls), with full-screen, centered scenes.
+  The orbit accelerates as you scroll, the hero parallaxes, and sections reveal
+  on entry. No fragile fixed-layer tricks, so navigation always works.
 - **Custom cursor** — dot + trailing ring with a morphing contextual label and a
   click "shockwave" that bursts outward on press.
 - **Cinematic loader** — a 5-second luxury title sequence (Denis Villeneuve /
   Swiss-editorial feel), strictly B&W: ~1s of pure black → a 1px line cuts the
   darkness while the camera eases in → the line scatters into dozens of geometric
   blueprint fragments → the fragments assemble into **SITE MANGO**, built from
-  geometry (never faded in) → construction guides slide away during fine-tuning →
-  the camera passes straight through the wordmark into the hero. Spring easing,
-  mouse parallax, 60fps GPU transforms, skips on repeat visits (sessionStorage),
+  geometry (never faded in) → the camera passes straight through the wordmark
+  into the hero. Spring easing, 60fps GPU transforms, plays on **every** visit,
   respects `prefers-reduced-motion`.
 - **Word-by-word heading reveal** — section titles slide and blur in word-by-word.
 - **Hero 3D tilt** — the hero follows the cursor with spring-parallax on desktop.

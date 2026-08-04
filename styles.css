@@ -166,16 +166,6 @@ body.cursor-on .preloader{cursor:none}
 /* each geometric fragment is a 1px white segment */
 .ld-seg{position:absolute;height:1px;background:#fff;will-change:transform,opacity}
 
-/* construction / alignment guides */
-.ld-guides{position:absolute;inset:0;pointer-events:none}
-.ld-g{position:absolute;background:#fff;opacity:0;will-change:transform,opacity}
-.ld-g-a{left:9%;right:9%;top:35%;height:1px}
-.ld-g-b{left:9%;right:9%;top:63%;height:1px}
-.ld-g-c{left:32%;top:22%;bottom:22%;width:1px}
-.ld-g-d{left:68%;top:22%;bottom:22%;width:1px}
-.preloader.ph-fine .ld-g{opacity:.4;transition:opacity 1.1s ease}
-.preloader.ph-pass .ld-g{opacity:0;transition:opacity .6s ease}
-
 ::selection{background:rgba(245,245,242,.9);color:#090909}
 
 /* Scrollbar */
@@ -487,10 +477,13 @@ body.menu-open .nav{pointer-events:none}
 /* ============================================================
    SHARED
    ============================================================ */
+html{scroll-snap-type:y mandatory}
 section{position:relative;padding:clamp(80px,14vh,150px) clamp(20px,6vw,80px);z-index:1;
-  scroll-margin-top:70px}
+  scroll-snap-align:start;scroll-margin-top:0;min-height:100vh}
 #top{scroll-margin-top:0}
+section:not(#top){display:flex;flex-direction:column;justify-content:center}
 .hero{padding:0;min-height:100vh;display:flex;align-items:center}
+.footer{scroll-snap-align:start}
 
 /* ============================================================
    EDITORIAL MARQUEE  — infinite horizontal scroll strip
