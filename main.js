@@ -62,6 +62,22 @@
   }
 
   /* ============================================================
+     THEME TOGGLE  (light / dark)  — persisted in localStorage
+     ============================================================ */
+  const themeToggle = $('#themeToggle');
+  const rootEl = document.documentElement;
+  (function applyTheme(saved) {
+    rootEl.setAttribute('data-theme', saved || 'dark');
+  })((() => { try { return localStorage.getItem('sitemango-theme'); } catch (e) { return null; } })() || 'dark');
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const next = rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      rootEl.setAttribute('data-theme', next);
+      try { localStorage.setItem('sitemango-theme', next); } catch (e) {}
+    });
+  }
+
+  /* ============================================================
      CURSOR  — dot + ring + morphing label
      ============================================================ */
   const cursorEl = $('#cursor');
@@ -945,6 +961,23 @@
     toastEl.classList.add('show');
     clearTimeout(toastEl._t);
     toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
+
+  /* ============================================================
+     RANDOM WORK  — spins the orbit + opens a random sample in a new tab
+     ============================================================ */
+  const randomBtn = $('#randomWork');
+  if (randomBtn) {
+    randomBtn.addEventListener('click', () => {
+      if (!PROJECTS.length) return;
+      const ri = (Math.random() * PROJECTS.length) | 0;
+      // spin impulse: throw the orbit and spring-align the chosen card
+      orbit.vel = (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 20);
+      alignItem(ri);
+      // open the random sample in a new tab
+      window.open(PROJECTS[ri].url, '_blank', 'noopener');
+      if (typeof toast === 'function') toast('Opening ' + PROJECTS[ri].name);
+    });
   }
 
   /* ============================================================

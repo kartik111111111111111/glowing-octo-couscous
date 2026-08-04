@@ -89,6 +89,10 @@
     <a href="#about" data-cursor="ABOUT">About</a>
     <a href="#contact" data-cursor="HELLO">Contact</a>
   </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle light and dark theme" data-cursor="MODE" title="Toggle light / dark">
+    <span class="theme-sun" aria-hidden="true">☀</span>
+    <span class="theme-moon" aria-hidden="true">☾</span>
+  </button>
   <button class="nav-burger" id="navBurger" aria-label="Menu" aria-expanded="false">
     <span></span><span></span>
   </button>
@@ -145,7 +149,13 @@
     <header class="section-head" data-reveal>
       <p class="section-index">01 / WORK</p>
       <h2 class="section-title scramble">Selected <em>Projects</em></h2>
-      <p class="section-note">An open orbit of recent builds. Drag to steer, scroll to speed, click to focus.</p>
+      <div class="section-head-row">
+        <p class="section-note">An open orbit of recent builds. Drag to steer, scroll to speed, click to focus.</p>
+        <button class="random-btn btn" id="randomWork" data-cursor="SHUFFLE" type="button">
+          <span class="btn-text">Random work</span>
+          <span class="btn-icon random-icon">↻</span>
+        </button>
+      </div>
     </header>
 
     <div class="orbit" id="orbit">

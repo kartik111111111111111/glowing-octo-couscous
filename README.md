@@ -29,6 +29,10 @@ Open `index.html` in a browser. That's it.
 - **Scroll-spy section map** — clickable dots on the right edge track and jump to
   the active section.
 - **Keyboard shortcuts** — `1`–`6` jump straight to each section.
+- **Light / dark theme toggle** — a nav sun/moon switch inverts the whole
+  monochrome palette (whites ↔ blacks), persisted across visits.
+- **Random work** — a "Random work" button throws a spin impulse into the orbit,
+  aligns a random project, and opens it in a new tab.
 - **Typewriter hero** — "WE BUILD ____" cycles through words with a blinking caret.
 - **Orbital portfolio** — 12 projects on a 25°-tilted, continuously rotating 3D
   gallery. Scroll to speed it, drag to steer, click to bring a project to the camera
