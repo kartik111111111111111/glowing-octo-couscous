@@ -12,7 +12,16 @@ Open `index.html` in a browser. That's it.
   the orbit accelerates as you scroll, the hero parallaxes, and sections reveal
   on entry. Smooth anchor navigation via `scroll-behavior`. No fragile
   fixed-layer tricks, so navigation always works on every browser and device.
-- **Custom cursor** — dot + trailing ring with a morphing contextual label.
+- **Custom cursor** — dot + trailing ring with a morphing contextual label and a
+  click "shockwave" that bursts outward on press.
+- **Cinematic preloader** — a SITE MANGO boot sequence with a 0→100 counter and a
+  curtain wipe reveal.
+- **Scramble-decode headings** — section titles decode from glyphs into their final
+  text as they scroll into view.
+- **Hero 3D tilt** — the hero follows the cursor with spring-parallax on desktop.
+- **Scroll-velocity meter** — a fixed mono "VELOCITY" readout reacts to scroll speed.
+- **Grid-reveal light** — a sharp light following the cursor exposes the background
+  grid.
 - **Typewriter hero** — "WE BUILD ____" cycles through words with a blinking caret.
 - **Orbital portfolio** — 12 projects on a 25°-tilted, continuously rotating 3D
   gallery. Scroll to speed it, drag to steer, click to bring a project to the camera

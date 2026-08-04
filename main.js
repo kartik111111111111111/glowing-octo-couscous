@@ -36,6 +36,32 @@
   }, { passive: true });
 
   /* ============================================================
+     PRELOADER  — cinematic boot + counter
+     ============================================================ */
+  const preloader = $('#preloader');
+  const preCount = $('#preloaderCount');
+  const preBar = $('#preloaderBar');
+  function runPreloader() {
+    if (!preloader || reduced) { if (preloader) preloader.remove(); return; }
+    const dur = 1500, t0 = performance.now();
+    document.body.classList.add('preloading');
+    (function step(now) {
+      const t = clamp((now - t0) / dur, 0, 1);
+      const eased = 1 - Math.pow(1 - t, 3); // easeOutCubic
+      const val = Math.round(eased * 100);
+      if (preCount) preCount.textContent = val;
+      if (preBar) preBar.style.width = val + '%';
+      if (t < 1) { requestAnimationFrame(step); return; }
+      // reveal
+      setTimeout(() => {
+        preloader.classList.add('done');
+        document.body.classList.remove('preloading');
+        setTimeout(() => { if (preloader.parentNode) preloader.remove(); }, 850);
+      }, 150);
+    })(t0);
+  }
+
+  /* ============================================================
      CURSOR  — dot + ring + morphing label
      ============================================================ */
   const cursorEl = $('#cursor');
@@ -78,6 +104,11 @@
       cursorRing.style.transform = `translate3d(${rx}px,${ry}px,0)`;
       requestAnimationFrame(cursorLoop);
     })();
+
+    // click shockwave — ring bursts outward on press
+    document.addEventListener('pointerdown', () => cursorEl.classList.add('is-click'));
+    document.addEventListener('pointerup', () => cursorEl.classList.remove('is-click'));
+    document.addEventListener('pointerleave', () => cursorEl.classList.remove('is-click'));
   }
 
   /* ============================================================
@@ -116,19 +147,25 @@
   }
 
   /* ============================================================
-     PROGRESS + NAV SHRINK + HERO PARALLAX
+     PROGRESS + NAV SHRINK + HERO PARALLAX / 3D TILT + VELOCITY
      Cached doc height (avoids reading scrollHeight each frame).
      Writes are skipped when nothing changed.
      ============================================================ */
   const progressBar = $('#progress span');
   const nav = $('#nav');
   const heroTitle = $('#top .hero-title');
+  const statusFill = $('#statusFill');
+  const statusReadout = $('#statusReadout');
   let docH = document.documentElement.scrollHeight;
-  let lastP = -1, lastScrolled = null, lastHeroY = null;
+  let lastP = -1, lastScrolled = null, lastHeroT = null;
+  let velSm = 0, lastVel = -1;
+
+  // normalized cursor for hero 3D tilt
+  let nx = 0, ny = 0, heroTiltX = 0, heroTiltY = 0;
 
   function measureDoc() {
     docH = document.documentElement.scrollHeight;
-    lastP = -1; lastScrolled = null; lastHeroY = null;
+    lastP = -1; lastScrolled = null; lastHeroT = null;
   }
 
   function updateChrome() {
@@ -144,20 +181,36 @@
       nav.classList.toggle('scrolled', scrolled);
       lastScrolled = scrolled;
     }
+    // scroll velocity meter
+    velSm = lerp(velSm, clamp(Math.abs(scrollDelta), 0, 60), 0.18);
+    const vv = Math.round(velSm);
+    if (vv !== lastVel) {
+      if (statusFill) statusFill.style.width = clamp(velSm / 45, 0, 1) * 100 + '%';
+      if (statusReadout) statusReadout.textContent = String(vv).padStart(2, '0');
+      lastVel = vv;
+    }
+    // hero: combine scroll parallax + mouse 3D tilt (desktop)
     if (heroTitle && !reduced) {
-      const y = scrollY * 0.16;
-      if (y !== lastHeroY) { heroTitle.style.transform = `translateY(${y}px)`; lastHeroY = y; }
+      heroTiltX = lerp(heroTiltX, nx, 0.12);
+      heroTiltY = lerp(heroTiltY, ny, 0.12);
+      const t = `translate3d(${(heroTiltX * 14).toFixed(2)}px,${(scrollY * 0.14).toFixed(2)}px,0) rotateX(${(-heroTiltY * 6).toFixed(2)}deg) rotateY(${(heroTiltX * 8).toFixed(2)}deg)`;
+      if (t !== lastHeroT) { heroTitle.style.transform = t; lastHeroT = t; }
     }
   }
 
   /* ============================================================
-     SPOTLIGHT  (mouse-driven lighting)
+     SPOTLIGHT + GRID REVEAL + HERO TILT  (mouse-driven)
      ============================================================ */
   const spotlight = $('.bg-spotlight');
+  const gridReveal = $('.bg-gridreveal');
   if (finePointer) {
     document.addEventListener('mousemove', (e) => {
       spotlight.style.setProperty('--mx', e.clientX + 'px');
       spotlight.style.setProperty('--my', e.clientY + 'px');
+      gridReveal.style.setProperty('--gx', e.clientX + 'px');
+      gridReveal.style.setProperty('--gy', e.clientY + 'px');
+      nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      ny = (e.clientY / window.innerHeight - 0.5) * 2;
     }, { passive: true });
   }
 
@@ -253,6 +306,66 @@
   }
   window.addEventListener('scroll', revealFallback, { passive: true });
   window.addEventListener('load', revealFallback);
+
+  /* ============================================================
+     SCRAMBLE-DECODE HEADINGS
+     Split each .scramble heading into chars; decode from random
+     glyphs to the real text once it scrolls into view.
+     ============================================================ */
+  const scrambleEls = $$('.scramble');
+  if (scrambleEls.length && !reduced) {
+    const GLYPHS = '█▓▒░<>/\\|=+-*^#%&@$01';
+    function wrapTextNode(tn) {
+      const frag = document.createDocumentFragment();
+      [...tn.textContent].forEach((ch) => {
+        const s = document.createElement('span');
+        s.className = 'scramble-char';
+        s.textContent = ch;
+        frag.appendChild(s);
+      });
+      tn.replaceWith(frag);
+    }
+    scrambleEls.forEach((el) => {
+      el.dataset.final = el.textContent;
+      // wrap every text node's characters into spans, preserving <em> hierarchy
+      const walker = document.createTreeWalker(el, 4 /* NodeFilter.SHOW_TEXT */);
+      const tns = [];
+      let n;
+      while ((n = walker.nextNode())) tns.push(n);
+      tns.forEach(wrapTextNode);
+    });
+    function decode(el) {
+      const chars = el.querySelectorAll('.scramble-char');
+      if (!chars.length) return;
+      const final = el.dataset.final;
+      const dur = 700, t0 = performance.now();
+      (function step(now) {
+        const t = clamp((now - t0) / dur, 0, 1);
+        const reveal = Math.floor(t * final.length);
+        chars.forEach((c, i) => {
+          const target = final[i];
+          if (i < reveal) { c.textContent = target; c.style.opacity = '1'; }
+          else if (t < 1) {
+            c.textContent = target === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+            c.style.opacity = String(0.5 + Math.random() * 0.5);
+          }
+        });
+        if (t < 1) requestAnimationFrame(step);
+        else { chars.forEach((c, i) => { c.textContent = final[i]; c.style.opacity = '1'; }); }
+      })(t0);
+    }
+    const scrambleObserver = ('IntersectionObserver' in window)
+      ? new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              decode(en.target);
+              scrambleObserver.unobserve(en.target);
+            }
+          });
+        }, { threshold: 0.4 })
+      : null;
+    scrambleEls.forEach((el) => { if (scrambleObserver) scrambleObserver.observe(el); else decode(el); });
+  }
 
   /* ============================================================
      MAGNETIC ELEMENTS
@@ -728,6 +841,7 @@
     measureDoc();
     updateChrome();
     resizeOrbit();
+    runPreloader();
     requestAnimationFrame(loop);
   }
 

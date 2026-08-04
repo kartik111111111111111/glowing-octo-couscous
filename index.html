@@ -12,11 +12,23 @@
 </head>
 <body>
 
+<!-- ============ PRELOADER ============ -->
+<div class="preloader" id="preloader" aria-hidden="true">
+  <div class="preloader-inner">
+    <div class="preloader-brand"><span>SITE</span><strong>MANGO</strong></div>
+    <div class="preloader-row">
+      <div class="preloader-bar"><span id="preloaderBar"></span></div>
+      <div class="preloader-count"><span id="preloaderCount">0</span><em>%</em></div>
+    </div>
+  </div>
+</div>
+
 <!-- ============ BACKGROUND LAYERS ============ -->
 <div class="bg" aria-hidden="true">
   <div class="bg-grid"></div>
   <div class="bg-light"></div>
   <div class="bg-spotlight"></div>
+  <div class="bg-gridreveal"></div>
   <div class="bg-vignette"></div>
   <div class="bg-grain"></div>
   <div class="bg-glow bg-glow--a"></div>
@@ -31,6 +43,13 @@
 </div>
 <!-- floating techy keyword chips near the cursor -->
 <div class="tech-keywords" id="techKeywords" aria-hidden="true"></div>
+
+<!-- ============ SCROLL VELOCITY / STATUS ============ -->
+<div class="status" id="status" aria-hidden="true">
+  <span class="status-label">VELOCITY</span>
+  <div class="status-track"><span id="statusFill"></span></div>
+  <span class="status-readout" id="statusReadout">00</span>
+</div>
 
 <!-- ============ PROGRESS ============ -->
 <div class="progress" id="progress" aria-hidden="true"><span></span></div>
@@ -102,7 +121,7 @@
   <section class="work" id="work">
     <header class="section-head" data-reveal>
       <p class="section-index">01 / WORK</p>
-      <h2 class="section-title">Selected <em>Projects</em></h2>
+      <h2 class="section-title scramble">Selected <em>Projects</em></h2>
       <p class="section-note">An open orbit of recent builds. Drag to steer, scroll to speed, click to focus.</p>
     </header>
 
@@ -134,7 +153,7 @@
   <section class="process" id="process">
     <header class="section-head" data-reveal>
       <p class="section-index">02 / PROCESS</p>
-      <h2 class="section-title">How we <em>work</em></h2>
+      <h2 class="section-title scramble">How we <em>work</em></h2>
       <p class="section-note">A deliberate path from first sketch to shipped experience.</p>
     </header>
 
@@ -173,7 +192,7 @@
   <section class="services" id="services">
     <header class="section-head" data-reveal>
       <p class="section-index">03 / SERVICES</p>
-      <h2 class="section-title">What we <em>do</em></h2>
+      <h2 class="section-title scramble">What we <em>do</em></h2>
     </header>
 
     <div class="services-grid">
@@ -208,7 +227,7 @@
   <section class="about" id="about">
     <header class="section-head" data-reveal>
       <p class="section-index">04 / ABOUT</p>
-      <h2 class="section-title">A small studio, <em>obsessed</em></h2>
+      <h2 class="section-title scramble">A small studio, <em>obsessed</em></h2>
     </header>
 
     <div class="about-wrap">
@@ -224,7 +243,7 @@
   <section class="contact" id="contact">
     <header class="section-head" data-reveal>
       <p class="section-index">05 / CONTACT</p>
-      <h2 class="section-title">Let's make it <em>move</em></h2>
+      <h2 class="section-title scramble">Let's make it <em>move</em></h2>
       <p class="section-note">Tell us about your project. We reply within one working day.</p>
     </header>
 
