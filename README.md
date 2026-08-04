@@ -22,6 +22,13 @@ Open `index.html` in a browser. That's it.
 - **Scroll-velocity meter** — a fixed mono "VELOCITY" readout reacts to scroll speed.
 - **Grid-reveal light** — a sharp light following the cursor exposes the background
   grid.
+- **Command palette** — press `Ctrl/Cmd+K` for a searchable overlay to jump to any
+  section, open any project, or run quick actions (back to top, copy email).
+- **Live project preview** — each case-study panel embeds a lazy-loaded iframe of
+  the actual sample site plus a full-screen link.
+- **Scroll-spy section map** — clickable dots on the right edge track and jump to
+  the active section.
+- **Keyboard shortcuts** — `1`–`6` jump straight to each section.
 - **Typewriter hero** — "WE BUILD ____" cycles through words with a blinking caret.
 - **Orbital portfolio** — 12 projects on a 25°-tilted, continuously rotating 3D
   gallery. Scroll to speed it, drag to steer, click to bring a project to the camera

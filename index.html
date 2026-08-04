@@ -54,6 +54,29 @@
 <!-- ============ PROGRESS ============ -->
 <div class="progress" id="progress" aria-hidden="true"><span></span></div>
 
+<!-- ============ SECTION MAP (scroll-spy dots) ============ -->
+<nav class="sitemap" id="sitemap" aria-label="Sections">
+  <a href="#top" data-sec="top" data-cursor="TOP" title="Top"><span></span><i>Top</i></a>
+  <a href="#work" data-sec="work" data-cursor="WORK" title="Work"><span></span><i>Work</i></a>
+  <a href="#process" data-sec="process" data-cursor="PROCESS" title="Process"><span></span><i>Process</i></a>
+  <a href="#services" data-sec="services" data-cursor="SERVICES" title="Services"><span></span><i>Services</i></a>
+  <a href="#about" data-sec="about" data-cursor="ABOUT" title="About"><span></span><i>About</i></a>
+  <a href="#contact" data-sec="contact" data-cursor="HELLO" title="Contact"><span></span><i>Contact</i></a>
+</nav>
+
+<!-- ============ COMMAND PALETTE ============ -->
+<div class="palette" id="palette" role="dialog" aria-hidden="true">
+  <div class="palette-box">
+    <div class="palette-input-wrap">
+      <span class="palette-glyph" aria-hidden="true">›</span>
+      <input class="palette-input" id="paletteInput" type="text" placeholder="Type a command or search…" autocomplete="off" spellcheck="false" />
+      <span class="palette-kbd">ESC</span>
+    </div>
+    <ul class="palette-list" id="paletteList"></ul>
+    <div class="palette-foot">↑↓ navigate · ↵ open · esc close</div>
+  </div>
+</div>
+
 <!-- ============ NAVIGATION ============ -->
 <header class="nav" id="nav">
   <a class="nav-logo" href="#top" data-cursor="HOME">

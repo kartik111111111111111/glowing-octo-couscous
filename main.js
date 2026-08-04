@@ -709,6 +709,14 @@
       <div class="big">${p.name}</div>
       <div class="role">${p.category}</div>
       <p class="desc">${p.desc}</p>
+      <div class="detail-preview">
+        <div class="detail-preview-bar">
+          <span class="detail-preview-dot"></span><span class="detail-preview-url">${p.url.replace('https://','')}</span>
+        </div>
+        <iframe loading="lazy" src="${p.url}" title="${p.name} live preview"
+          data-cursor="VISIT" referrerpolicy="no-referrer"></iframe>
+        <p class="detail-preview-note">Live preview — some sites may refuse embedding. Use the button to open full screen.</p>
+      </div>
       <div class="detail-hl">
         ${p.highlights.map((h, k) => `<span>0${k + 1} — ${h}</span>`).join('')}
       </div>
@@ -717,7 +725,7 @@
         <span>Tags — ${p.tags.join(' · ')}</span>
       </div>
       <a class="detail-visit btn" href="${p.url}" target="_blank" rel="noopener" data-cursor="VISIT">
-        <span class="btn-text">Visit live site</span>
+        <span class="btn-text">Open full screen</span>
         <span class="btn-icon">↗</span>
       </a>`;
     detail.classList.add('open');
@@ -833,6 +841,111 @@
       submitBtn.disabled = false;
     }
   });
+
+  /* ============================================================
+     SCROLL-SPY SECTION MAP
+     ============================================================ */
+  const sitemap = $('#sitemap');
+  const sections = $$('section[id]');
+  if (sitemap && sections.length && 'IntersectionObserver' in window) {
+    const spy = new IntersectionObserver((en) => {
+      en.forEach((e) => {
+        const link = sitemap.querySelector(`[data-sec="${e.target.id}"]`);
+        if (link) link.classList.toggle('active', e.isIntersecting);
+      });
+    }, { rootMargin: '-40% 0px -50% 0px' });
+    sections.forEach((s) => spy.observe(s));
+  }
+
+  /* ============================================================
+     COMMAND PALETTE  (Ctrl/Cmd + K)
+     ============================================================ */
+  const palette = $('#palette');
+  const paletteInput = $('#paletteInput');
+  const paletteList = $('#paletteList');
+  let palOpen = false, palIndex = 0, palItems = [];
+
+  function paletteItems() {
+    const secs = [
+      { label: 'Top', hint: 'goto', go: () => scrollToY(0) },
+      { label: 'Work', hint: 'goto', go: () => goTo('#work') },
+      { label: 'Process', hint: 'goto', go: () => goTo('#process') },
+      { label: 'Services', hint: 'goto', go: () => goTo('#services') },
+      { label: 'About', hint: 'goto', go: () => goTo('#about') },
+      { label: 'Contact', hint: 'goto', go: () => goTo('#contact') }
+    ].map((s) => ({ ...s, search: s.label.toLowerCase() }));
+    const projs = PROJECTS.map((p, i) => ({
+      label: p.name, hint: 'project', search: p.name.toLowerCase() + ' ' + p.category.toLowerCase(),
+      go: () => { scrollToY(Math.max(0, (onScroll() + $('#work').getBoundingClientRect().top - 70))); setTimeout(() => { alignItem(i); openDetail(i); }, 500); }
+    }));
+    return [
+      ...secs,
+      { label: 'Back to top', hint: 'action', search: 'top back scroll', go: () => scrollToY(0) },
+      { label: 'Copy email', hint: 'action', search: 'email contact mail hello', go: () => { try { navigator.clipboard.writeText('hello@sitemango.studio'); } catch (e) {} toast('Email copied'); } }
+    ].concat(projs);
+  }
+
+  function renderPalette(query) {
+    const q = (query || '').trim().toLowerCase();
+    const items = q ? paletteItems().filter((i) => i.search.includes(q)) : paletteItems();
+    palItems = items;
+    palIndex = 0;
+    paletteList.innerHTML = items.map((it, i) =>
+      `<li class="palette-item${i === 0 ? ' active' : ''}" data-i="${i}" data-cursor="OPEN">
+         <span class="p-label">${it.label}<small>${it.category || ''}</small></span>
+         <span class="p-hint">${it.hint}<span class="p-arrow">→</span></span>
+       </li>`).join('') || '<li class="palette-item"><span class="p-label" style="color:var(--text-3)">No results</span></li>';
+    const lis = $$('.palette-item', paletteList);
+    lis.forEach((li) => li.addEventListener('mouseenter', () => { palIndex = +li.dataset.i; setPalActive(); }));
+    lis.forEach((li) => li.addEventListener('click', () => { runPalette(+li.dataset.i); }));
+  }
+  function setPalActive() {
+    $$('.palette-item', paletteList).forEach((li, i) => li.classList.toggle('active', i === palIndex));
+    const act = $('.palette-item.active', paletteList);
+    if (act) act.scrollIntoView({ block: 'nearest' });
+  }
+  function runPalette(i) {
+    const it = palItems[i];
+    if (it && it.go) { closePalette(); it.go(); }
+  }
+  function openPalette() {
+    palOpen = true; palette.classList.add('open'); palette.setAttribute('aria-hidden', 'false');
+    renderPalette('');
+    setTimeout(() => paletteInput.focus(), 60);
+  }
+  function closePalette() {
+    palOpen = false; palette.classList.remove('open'); palette.setAttribute('aria-hidden', 'true');
+    paletteInput.value = '';
+  }
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palOpen ? closePalette() : openPalette(); return; }
+    if (!palOpen) return;
+    if (e.key === 'Escape') { closePalette(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); palIndex = (palIndex + 1) % palItems.length; setPalActive(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); palIndex = (palIndex - 1 + palItems.length) % palItems.length; setPalActive(); }
+    else if (e.key === 'Enter') { e.preventDefault(); runPalette(palIndex); }
+  });
+  if (palette) palette.addEventListener('pointerdown', (e) => { if (e.target === palette) closePalette(); });
+  if (paletteInput) paletteInput.addEventListener('input', () => renderPalette(paletteInput.value));
+
+  // Numeric keyboard shortcuts jump to sections (1-6)
+  document.addEventListener('keydown', (e) => {
+    if (palOpen) return;
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const map = { '1': '#top', '2': '#work', '3': '#process', '4': '#services', '5': '#about', '6': '#contact' };
+    if (map[e.key]) goTo(map[e.key]);
+  });
+
+  /* minimal toast for feedback (e.g. "Email copied") */
+  let toastEl = null;
+  function toast(msg) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+  }
 
   /* ============================================================
      INIT
